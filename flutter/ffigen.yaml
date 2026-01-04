@@ -1,0 +1,13 @@
+output: 'lib/src/native/libsignal_ffi_bindings.dart'
+name: 'SignalFfiBindings'
+description: 'Bindings to libsignal-ffi'
+headers:
+  entry-points:
+    - '../rust/bridge/ffi/signal_ffi.h'
+compiler-opts:
+  - '-Wno-nullability-completeness'
+  - '-Wno-expansion-to-defined'
+preamble: |
+  // ignore_for_file: always_specify_types
+  // ignore_for_file: camel_case_types
+  // ignore_for_file: non_constant_identifier_names
