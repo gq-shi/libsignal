@@ -11,5 +11,6 @@ export 'src/pre_key_record.dart';
 export 'src/signed_pre_key_record.dart';
 export 'src/pre_key_bundle.dart';
 export 'src/stores.dart';
+export 'src/session_cipher.dart';
 export 'src/messages.dart';
 export 'src/error.dart';
