@@ -18,6 +18,11 @@ class PublicKey {
     }
   }
 
+  /// Creates a PublicKey from a native pointer (public factory)
+  static PublicKey fromPointer(ffi.Pointer<SignalPublicKey> ptr) {
+    return PublicKey._fromNativeHandle(ptr);
+  }
+
   /// Deserializes a PublicKey from bytes
   factory PublicKey.deserialize(Uint8List bytes) {
     if (bytes.isEmpty) {
@@ -108,6 +113,9 @@ class PublicKey {
     return _nativeHandle!;
   }
 
+  /// Gets the internal pointer (alias for nativeHandle)
+  ffi.Pointer<SignalPublicKey> get pointer => nativeHandle;
+
   /// Disposes the native resources
   void dispose() {
     if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
@@ -144,6 +152,11 @@ class PrivateKey {
     if (_nativeHandle == null || _nativeHandle == ffi.nullptr) {
       throw InvalidKeyException('Invalid native handle');
     }
+  }
+
+  /// Creates a PrivateKey from a native pointer (public factory)
+  static PrivateKey fromPointer(ffi.Pointer<SignalPrivateKey> ptr) {
+    return PrivateKey._fromNativeHandle(ptr);
   }
 
   /// Generates a new random private key
@@ -209,7 +222,8 @@ class PrivateKey {
       malloc.free(outputPtr);
     }
   }
-
+  /// Gets the public key (convenience getter)
+  PublicKey get publicKey => getPublicKey();
   /// Signs a message
   Uint8List sign(Uint8List message) {
     final messagePtr = malloc<ffi.Uint8>(message.length);
@@ -263,6 +277,9 @@ class PrivateKey {
     }
     return _nativeHandle!;
   }
+
+  /// Gets the internal pointer (alias for nativeHandle)
+  ffi.Pointer<SignalPrivateKey> get pointer => nativeHandle;
 
   /// Disposes the native resources
   void dispose() {
