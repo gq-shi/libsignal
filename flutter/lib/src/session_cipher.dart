@@ -357,20 +357,25 @@ class SessionCipher {
   /// 
   /// Returns the registration ID if a session exists, null otherwise.
   int? getRemoteRegistrationId() {
-    throw UnimplementedError(
-      'SessionCipher.getRemoteRegistrationId requires session access. '
-      'See PROTOCOL_IMPLEMENTATION.md for implementation options.',
-    );
+    final session = sessionStore.loadSession(remoteAddress);
+    if (session == null) {
+      return null;
+    }
+    return session.getRemoteRegistrationId();
   }
 
   /// Gets the session version for the current session.
   /// 
   /// Returns the protocol version (typically 3) if a session exists, null otherwise.
+  /// 
+  /// Note: The Signal Protocol always uses version 3 for established sessions.
   int? getSessionVersion() {
-    throw UnimplementedError(
-      'SessionCipher.getSessionVersion requires session access. '
-      'See PROTOCOL_IMPLEMENTATION.md for implementation options.',
-    );
+    final session = sessionStore.loadSession(remoteAddress);
+    if (session == null) {
+      return null;
+    }
+    // Signal Protocol version is always 3 for established sessions
+    return session.hasUsableSenderChain(DateTime.now().millisecondsSinceEpoch) ? 3 : null;
   }
 }
 

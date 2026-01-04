@@ -18,3 +18,5 @@ export 'src/session_cipher.dart';
 export 'src/session_builder.dart';
 export 'src/messages.dart';
 export 'src/error.dart';
+export 'src/fingerprint.dart';
+export 'src/group_cipher.dart';
