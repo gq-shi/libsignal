@@ -24,6 +24,13 @@ class SignedPreKeyRecord {
   /// This is used internally for FFI interop with the native library.
   ffi.Pointer<SignalSignedPreKeyRecord> get nativeHandle => _ptr;
 
+  /// Creates a SignedPreKeyRecord from a native pointer (internal/FFI use only).
+  /// 
+  /// This is used by the FFI bridge to wrap native pointers.
+  static SignedPreKeyRecord fromFfiPointer(ffi.Pointer<SignalSignedPreKeyRecord> ptr) {
+    return SignedPreKeyRecord._(ptr);
+  }
+
   /// Creates a new signed pre-key record.
   /// 
   /// [id] - The unique ID for this signed pre-key.

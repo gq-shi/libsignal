@@ -499,13 +499,28 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<PreKeyStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Implement conversions and call store.storePreKey()
+      // Clone the record for Dart to own
+      final clonedPtr = calloc<SignalMutPointerPreKeyRecord>();
+      final error = Ffi.instance.signal_pre_key_record_clone(
+        clonedPtr,
+        recordPtr,
+      );
+      
+      if (error != ffi.nullptr) {
+        calloc.free(clonedPtr);
+        return _errorCode;
+      }
+      
+      final record = PreKeyRecord.fromFfiPointer(clonedPtr.ref.raw);
+      calloc.free(clonedPtr);
+      
+      store.storePreKey(record, preKeyId);
       
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 
@@ -568,13 +583,28 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<SignedPreKeyStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Implement conversions and call store.storeSignedPreKey()
+      // Clone the record for Dart to own
+      final clonedPtr = calloc<SignalMutPointerSignedPreKeyRecord>();
+      final error = Ffi.instance.signal_signed_pre_key_record_clone(
+        clonedPtr,
+        recordPtr,
+      );
+      
+      if (error != ffi.nullptr) {
+        calloc.free(clonedPtr);
+        return _errorCode;
+      }
+      
+      final record = SignedPreKeyRecord.fromFfiPointer(clonedPtr.ref.raw);
+      calloc.free(clonedPtr);
+      
+      store.storeSignedPreKey(record, signedPreKeyId);
       
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 

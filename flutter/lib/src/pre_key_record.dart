@@ -24,6 +24,13 @@ class PreKeyRecord {
   /// This is used internally for FFI interop with the native library.
   ffi.Pointer<SignalPreKeyRecord> get nativeHandle => _ptr;
 
+  /// Creates a PreKeyRecord from a native pointer (internal/FFI use only).
+  /// 
+  /// This is used by the FFI bridge to wrap native pointers.
+  static PreKeyRecord fromFfiPointer(ffi.Pointer<SignalPreKeyRecord> ptr) {
+    return PreKeyRecord._(ptr);
+  }
+
   /// Creates a new pre-key record.
   /// 
   /// [id] - The unique ID for this pre-key.
