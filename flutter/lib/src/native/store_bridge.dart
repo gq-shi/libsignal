@@ -10,6 +10,7 @@ import '../protocol_address.dart';
 import '../session_record.dart';
 import '../pre_key_record.dart';
 import '../signed_pre_key_record.dart';
+import '../kyber_pre_key_record.dart';
 import '../identity_key.dart';
 import '../error.dart';
 import 'libsignal_ffi_bindings.dart';
@@ -157,6 +158,43 @@ class StoreBridge {
 
   /// Frees a SignalSignedPreKeyStore struct.
   static void freeSignedPreKeyStore(ffi.Pointer<SignalSignedPreKeyStore> store) {
+    if (store != ffi.nullptr) {
+      _StoreHolder.unregister(store.ref.ctx);
+      calloc.free(store);
+    }
+  }
+
+  /// Creates a SignalKyberPreKeyStore struct from a Dart KyberPreKeyStore.
+  ///
+  /// The returned pointer must be freed after use by calling [freeKyberPreKeyStore].
+  static ffi.Pointer<SignalKyberPreKeyStore> createKyberPreKeyStore(
+    KyberPreKeyStore store,
+  ) {
+    final storeStruct = calloc<SignalKyberPreKeyStore>();
+    
+    // Store the Dart object in a stable pointer
+    final stablePtr = _StoreHolder.register(store);
+    storeStruct.ref.ctx = stablePtr;
+    
+    // Set callback function pointers
+    storeStruct.ref.load_kyber_pre_key = ffi.Pointer.fromFunction<SignalLoadKyberPreKeyFunction>(
+      _loadKyberPreKeyCallback,
+      _errorCode,
+    );
+    storeStruct.ref.store_kyber_pre_key = ffi.Pointer.fromFunction<SignalStoreKyberPreKeyFunction>(
+      _storeKyberPreKeyCallback,
+      _errorCode,
+    );
+    storeStruct.ref.mark_kyber_pre_key_used = ffi.Pointer.fromFunction<SignalMarkKyberPreKeyUsedFunction>(
+      _markKyberPreKeyUsedCallback,
+      _errorCode,
+    );
+    
+    return storeStruct;
+  }
+
+  /// Frees a SignalKyberPreKeyStore struct.
+  static void freeKyberPreKeyStore(ffi.Pointer<SignalKyberPreKeyStore> store) {
     if (store != ffi.nullptr) {
       _StoreHolder.unregister(store.ref.ctx);
       calloc.free(store);
@@ -388,6 +426,76 @@ class StoreBridge {
       return 0;
     } catch (e) {
       return -1;
+    }
+  }
+
+  // ============================================================================
+  // KyberPreKeyStore Callbacks
+  // ============================================================================
+
+  static int _loadKyberPreKeyCallback(
+    ffi.Pointer<ffi.Void> storeCtx,
+    ffi.Pointer<SignalMutPointerKyberPreKeyRecord> recordPtr,
+    int kyberPreKeyId,
+  ) {
+    try {
+      final store = _StoreHolder.get<KyberPreKeyStore>(storeCtx);
+      if (store == null) return _errorCode;
+
+      final record = store.loadKyberPreKey(kyberPreKeyId);
+      recordPtr.ref.raw = record.nativeHandle;
+      
+      return 0; // Success
+    } catch (e) {
+      return _errorCode;
+    }
+  }
+
+  static int _storeKyberPreKeyCallback(
+    ffi.Pointer<ffi.Void> storeCtx,
+    int kyberPreKeyId,
+    SignalConstPointerKyberPreKeyRecord recordPtr,
+  ) {
+    try {
+      final store = _StoreHolder.get<KyberPreKeyStore>(storeCtx);
+      if (store == null) return _errorCode;
+
+      // Clone the record to store it
+      final clonedPtr = calloc<SignalMutPointerKyberPreKeyRecord>();
+      try {
+        final error = Ffi.instance.signal_kyber_pre_key_record_clone(
+          clonedPtr,
+          recordPtr,
+        );
+        checkError(error);
+        
+        final record = KyberPreKeyRecord.fromPointer(clonedPtr.ref.raw);
+        store.storeKyberPreKey(record, kyberPreKeyId);
+        
+        return 0; // Success
+      } finally {
+        calloc.free(clonedPtr);
+      }
+    } catch (e) {
+      return _errorCode;
+    }
+  }
+
+  static int _markKyberPreKeyUsedCallback(
+    ffi.Pointer<ffi.Void> storeCtx,
+    int kyberPreKeyId,
+    int signedPreKeyId,
+    SignalConstPointerPublicKey baseKeyPtr,
+  ) {
+    try {
+      final store = _StoreHolder.get<KyberPreKeyStore>(storeCtx);
+      if (store == null) return _errorCode;
+
+      store.markKyberPreKeyUsed(kyberPreKeyId);
+      
+      return 0; // Success
+    } catch (e) {
+      return _errorCode;
     }
   }
 }

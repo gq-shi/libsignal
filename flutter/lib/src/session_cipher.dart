@@ -44,7 +44,7 @@ class SessionCipher {
   final IdentityKeyStore identityKeyStore;
   final PreKeyStore preKeyStore;
   final SignedPreKeyStore signedPreKeyStore;
-  // TODO: Add KyberPreKeyStore when Kyber support is implemented
+  final KyberPreKeyStore? kyberPreKeyStore;
 
   /// Creates a SessionCipher for a specific remote address.
   /// 
@@ -53,12 +53,15 @@ class SessionCipher {
   /// [identityKeyStore] - Storage for identity keys.
   /// [preKeyStore] - Storage for one-time pre-keys.
   /// [signedPreKeyStore] - Storage for signed pre-keys.
+  /// [kyberPreKeyStore] - Storage for Kyber pre-keys (post-quantum secure keys).
+  ///   Optional for backward compatibility, but recommended for post-quantum security.
   SessionCipher({
     required this.remoteAddress,
     required this.sessionStore,
     required this.identityKeyStore,
     required this.preKeyStore,
     required this.signedPreKeyStore,
+    this.kyberPreKeyStore,
   });
 
   /// Encrypts a message for the remote address.
@@ -262,6 +265,9 @@ class SessionCipher {
     final identityStorePtr = StoreBridge.createIdentityKeyStore(identityKeyStore);
     final preKeyStorePtr = StoreBridge.createPreKeyStore(preKeyStore);
     final signedPreKeyStorePtr = StoreBridge.createSignedPreKeyStore(signedPreKeyStore);
+    final kyberStorePtr = kyberPreKeyStore != null
+        ? StoreBridge.createKyberPreKeyStore(kyberPreKeyStore!)
+        : null;
     
     try {
       final outputBuffer = calloc<SignalOwnedBuffer>();
@@ -287,13 +293,14 @@ class SessionCipher {
         final signedPreKeyWrapper = calloc<SignalConstPointerFfiSignedPreKeyStoreStruct>();
         signedPreKeyWrapper.ref.raw = signedPreKeyStorePtr.cast<SignalSignedPreKeyStore>();
         
-        // TODO(kyber): Implement KyberPreKeyStore support for post-quantum cryptography
-        // Currently using nullptr as placeholder. Need to:
-        // 1. Implement KyberPreKeyStore interface in stores.dart
-        // 2. Add createKyberPreKeyStore() to StoreBridge
-        // 3. Pass actual kyber store pointer here instead of nullptr
+        // Kyber pre-key store (post-quantum cryptography)
+        // Pass nullptr if not provided for backward compatibility
         final kyberWrapper = calloc<SignalConstPointerFfiKyberPreKeyStoreStruct>();
-        kyberWrapper.ref.raw = ffi.nullptr.cast();
+        if (kyberStorePtr != null) {
+          kyberWrapper.ref.raw = kyberStorePtr.cast<SignalKyberPreKeyStore>();
+        } else {
+          kyberWrapper.ref.raw = ffi.nullptr.cast();
+        }
         
         try {
           // Call decrypt prekey FFI function
@@ -340,6 +347,9 @@ class SessionCipher {
       StoreBridge.freeIdentityKeyStore(identityStorePtr);
       StoreBridge.freePreKeyStore(preKeyStorePtr);
       StoreBridge.freeSignedPreKeyStore(signedPreKeyStorePtr);
+      if (kyberStorePtr != null) {
+        StoreBridge.freeKyberPreKeyStore(kyberStorePtr);
+      }
     }
   }
 

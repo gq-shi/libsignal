@@ -171,3 +171,46 @@ class InMemorySignedPreKeyStore implements SignedPreKeyStore {
     _signedPreKeys.remove(signedPreKeyId);
   }
 }
+
+/// In-memory implementation of KyberPreKeyStore for testing.
+///
+/// NOT suitable for production use - all data is lost when the app closes.
+class InMemoryKyberPreKeyStore implements KyberPreKeyStore {
+  final Map<int, KyberPreKeyRecord> _kyberPreKeys = {};
+  final Set<int> _usedKyberPreKeys = {};
+
+  @override
+  KyberPreKeyRecord loadKyberPreKey(int kyberPreKeyId) {
+    final record = _kyberPreKeys[kyberPreKeyId];
+    if (record == null) {
+      throw InvalidKeyIdException('No Kyber pre-key with ID $kyberPreKeyId');
+    }
+    return record;
+  }
+
+  @override
+  void storeKyberPreKey(KyberPreKeyRecord record, int kyberPreKeyId) {
+    _kyberPreKeys[kyberPreKeyId] = record;
+  }
+
+  @override
+  void markKyberPreKeyUsed(int kyberPreKeyId) {
+    _usedKyberPreKeys.add(kyberPreKeyId);
+  }
+
+  /// Checks if a Kyber pre-key has been marked as used.
+  bool isKyberPreKeyUsed(int kyberPreKeyId) {
+    return _usedKyberPreKeys.contains(kyberPreKeyId);
+  }
+
+  /// Gets all Kyber pre-key IDs.
+  List<int> getAllKyberPreKeyIds() {
+    return _kyberPreKeys.keys.toList();
+  }
+
+  /// Removes a Kyber pre-key from storage.
+  void removeKyberPreKey(int kyberPreKeyId) {
+    _kyberPreKeys.remove(kyberPreKeyId);
+    _usedKyberPreKeys.remove(kyberPreKeyId);
+  }
+}

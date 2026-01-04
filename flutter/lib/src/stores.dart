@@ -6,6 +6,7 @@ import 'identity_key.dart';
 import 'session_record.dart';
 import 'pre_key_record.dart';
 import 'signed_pre_key_record.dart';
+import 'kyber_pre_key_record.dart';
 
 /// Direction for identity key trust checks.
 enum Direction {
@@ -178,9 +179,30 @@ abstract class SignedPreKeyStore {
   void removeSignedPreKey(int signedPreKeyId);
 }
 
-// TODO: Add KyberPreKeyStore when Kyber support is implemented
-// abstract class KyberPreKeyStore {
-//   KyberPreKeyRecord loadKyberPreKey(int kyberPreKeyId);
-//   void storeKyberPreKey(KyberPreKeyRecord record, int kyberPreKeyId);
-//   void markKyberPreKeyUsed(int kyberPreKeyId);
-// }
+/// Storage interface for Kyber pre-keys (post-quantum secure keys).
+///
+/// Kyber pre-keys are used in the extended triple Diffie-Hellman (X3DH)
+/// protocol for establishing post-quantum secure sessions.
+abstract class KyberPreKeyStore {
+  /// Loads a Kyber pre-key record by ID.
+  ///
+  /// [kyberPreKeyId] - The ID of the Kyber pre-key to load.
+  ///
+  /// Returns the Kyber pre-key record.
+  /// Throws an exception if the Kyber pre-key doesn't exist.
+  KyberPreKeyRecord loadKyberPreKey(int kyberPreKeyId);
+
+  /// Stores a Kyber pre-key record.
+  ///
+  /// [record] - The Kyber pre-key record to store.
+  /// [kyberPreKeyId] - The ID for this Kyber pre-key.
+  void storeKyberPreKey(KyberPreKeyRecord record, int kyberPreKeyId);
+
+  /// Marks a Kyber pre-key as used.
+  ///
+  /// This is called after successfully using a Kyber pre-key to establish
+  /// a session, preventing it from being reused (one-time use property).
+  ///
+  /// [kyberPreKeyId] - The ID of the Kyber pre-key that was used.
+  void markKyberPreKeyUsed(int kyberPreKeyId);
+}
