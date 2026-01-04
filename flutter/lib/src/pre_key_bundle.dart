@@ -23,6 +23,9 @@ class PreKeyBundle {
   final ffi.Pointer<SignalPreKeyBundle> _ptr;
 
   PreKeyBundle._(this._ptr);
+  
+  /// Gets the internal native handle.
+  ffi.Pointer<SignalPreKeyBundle> get nativeHandle => _ptr;
 
   /// Creates a new pre-key bundle.
   /// 

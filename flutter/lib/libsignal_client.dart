@@ -13,5 +13,6 @@ export 'src/pre_key_bundle.dart';
 export 'src/stores.dart';
 export 'src/stores_impl.dart';
 export 'src/session_cipher.dart';
+export 'src/session_builder.dart';
 export 'src/messages.dart';
 export 'src/error.dart';

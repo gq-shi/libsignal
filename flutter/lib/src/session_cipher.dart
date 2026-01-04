@@ -287,7 +287,11 @@ class SessionCipher {
         final signedPreKeyWrapper = calloc<SignalConstPointerFfiSignedPreKeyStoreStruct>();
         signedPreKeyWrapper.ref.raw = signedPreKeyStorePtr.cast<SignalSignedPreKeyStore>();
         
-        // Kyber is not yet implemented, use nullptr
+        // TODO(kyber): Implement KyberPreKeyStore support for post-quantum cryptography
+        // Currently using nullptr as placeholder. Need to:
+        // 1. Implement KyberPreKeyStore interface in stores.dart
+        // 2. Add createKyberPreKeyStore() to StoreBridge
+        // 3. Pass actual kyber store pointer here instead of nullptr
         final kyberWrapper = calloc<SignalConstPointerFfiKyberPreKeyStoreStruct>();
         kyberWrapper.ref.raw = ffi.nullptr.cast();
         
