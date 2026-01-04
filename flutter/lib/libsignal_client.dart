@@ -10,6 +10,7 @@ export 'src/session_record.dart';
 export 'src/pre_key_record.dart';
 export 'src/signed_pre_key_record.dart';
 export 'src/kyber_pre_key_record.dart';
+export 'src/kyber_key_pair.dart';
 export 'src/pre_key_bundle.dart';
 export 'src/stores.dart';
 export 'src/stores_impl.dart';

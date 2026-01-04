@@ -20,6 +20,18 @@ class SessionRecord {
 
   SessionRecord._(this._ptr);
 
+  /// Gets the internal native handle.
+  /// 
+  /// This is used internally for FFI interop with the native library.
+  ffi.Pointer<SignalSessionRecord> get nativeHandle => _ptr;
+
+  /// Creates a SessionRecord from a native pointer (internal/FFI use only).
+  /// 
+  /// This is used by the FFI bridge to wrap native pointers.
+  static SessionRecord fromFfiPointer(ffi.Pointer<SignalSessionRecord> ptr) {
+    return SessionRecord._(ptr);
+  }
+
   /// Deserializes a session record from bytes.
   /// 
   /// Throws [SignalException] if deserialization fails.

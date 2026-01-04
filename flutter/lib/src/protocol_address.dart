@@ -42,6 +42,13 @@ class ProtocolAddress {
     }
   }
 
+  /// Creates a ProtocolAddress from a native pointer (internal/FFI use only).
+  /// 
+  /// This is used by the FFI bridge to wrap native pointers.
+  static ProtocolAddress fromFfiPointer(ffi.Pointer<SignalProtocolAddress> ptr) {
+    return ProtocolAddress._fromNativeHandle(ptr);
+  }
+
   /// Creates a ProtocolAddress from an existing native handle (internal use)
   ProtocolAddress._fromNativeHandle(this._nativeHandle) {
     if (_nativeHandle == null || _nativeHandle == ffi.nullptr) {

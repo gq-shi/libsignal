@@ -212,17 +212,38 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<SessionStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Implement conversion from C pointer to ProtocolAddress
-      // TODO: Call store.loadSession(address)
-      // TODO: Convert SessionRecord to C pointer
+      // Convert address
+      final address = ProtocolAddress.fromFfiPointer(addressPtr.raw);
       
-      // For now, return no session found
-      recordPtr.ref.raw = ffi.nullptr;
+      // Load session from Dart store
+      final session = store.loadSession(address);
+      
+      if (session == null) {
+        // No session found - return nullptr
+        recordPtr.ref.raw = ffi.nullptr;
+        return 0;
+      }
+      
+      // Clone the session record for C code to use
+      final wrapper = calloc<SignalConstPointerSessionRecord>();
+      wrapper.ref.raw = session.nativeHandle;
+      
+      final error = Ffi.instance.signal_session_record_clone(
+        recordPtr,
+        wrapper.ref,
+      );
+      
+      calloc.free(wrapper);
+      
+      if (error != ffi.nullptr) {
+        return _errorCode;
+      }
+      
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 
@@ -233,13 +254,33 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<SessionStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Implement conversions and call store.storeSession()
+      // Convert address
+      final address = ProtocolAddress.fromFfiPointer(addressPtr.raw);
+      
+      // Clone the session record for Dart to own
+      final clonedRecordPtr = calloc<SignalMutPointerSessionRecord>();
+      final error = Ffi.instance.signal_session_record_clone(
+        clonedRecordPtr,
+        recordPtr,
+      );
+      
+      if (error != ffi.nullptr) {
+        calloc.free(clonedRecordPtr);
+        return _errorCode;
+      }
+      
+      // Create SessionRecord from cloned pointer
+      final record = SessionRecord.fromFfiPointer(clonedRecordPtr.ref.raw);
+      calloc.free(clonedRecordPtr);
+      
+      // Store in Dart store
+      store.storeSession(record, address);
       
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 
@@ -253,14 +294,28 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<IdentityKeyStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Call store.getIdentityKeyPair()
-      // TODO: Convert to C pointer
+      final keyPair = store.getIdentityKeyPair();
+      
+      // Clone the private key for C code to use
+      final privateKeyWrapper = calloc<SignalConstPointerPrivateKey>();
+      privateKeyWrapper.ref.raw = keyPair.privateKey.nativeHandle;
+      
+      final error = Ffi.instance.signal_privatekey_clone(
+        keyPtr,
+        privateKeyWrapper.ref,
+      );
+      
+      calloc.free(privateKeyWrapper);
+      
+      if (error != ffi.nullptr) {
+        return _errorCode;
+      }
       
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 
@@ -401,14 +456,28 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<SignedPreKeyStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Call store.loadSignedPreKey(signedPreKeyId)
-      // TODO: Convert to C pointer
+      final record = store.loadSignedPreKey(signedPreKeyId);
+      
+      // Clone the record for C code to use
+      final wrapper = calloc<SignalConstPointerSignedPreKeyRecord>();
+      wrapper.ref.raw = record.nativeHandle;
+      
+      final error = Ffi.instance.signal_signed_pre_key_record_clone(
+        recordPtr,
+        wrapper.ref,
+      );
+      
+      calloc.free(wrapper);
+      
+      if (error != ffi.nullptr) {
+        return _errorCode;
+      }
       
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 
