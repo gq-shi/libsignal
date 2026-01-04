@@ -22,6 +22,9 @@ import 'ffi_bridge.dart';
 class StoreBridge {
   StoreBridge._();
 
+  // Error code to return from callbacks on exception
+  static const int _errorCode = -1;
+
   /// Creates a SignalSessionStore struct from a Dart SessionStore.
   /// 
   /// The returned pointer must be freed after use by calling [freeSessionStore].
@@ -35,13 +38,13 @@ class StoreBridge {
     storeStruct.ref.ctx = stablePtr;
     
     // Set callback function pointers
-    storeStruct.ref.load_session = ffi.Pointer.fromFunction<DartSignalLoadSessionFunction>(
+    storeStruct.ref.load_session = ffi.Pointer.fromFunction<SignalLoadSessionFunction>(
       _loadSessionCallback,
-      -1, // Return error code on exception
+      _errorCode, // Return error code on exception
     );
-    storeStruct.ref.store_session = ffi.Pointer.fromFunction<DartSignalStoreSessionFunction>(
+    storeStruct.ref.store_session = ffi.Pointer.fromFunction<SignalStoreSessionFunction>(
       _storeSessionCallback,
-      -1,
+      _errorCode,
     );
     
     return storeStruct;
@@ -66,25 +69,25 @@ class StoreBridge {
     final stablePtr = _StoreHolder.register(store);
     storeStruct.ref.ctx = stablePtr;
     
-    storeStruct.ref.get_identity_key_pair = ffi.Pointer.fromFunction<DartSignalGetIdentityKeyPairFunction>(
+    storeStruct.ref.get_identity_key_pair = ffi.Pointer.fromFunction<SignalGetIdentityKeyPairFunction>(
       _getIdentityKeyPairCallback,
-      -1,
+      _errorCode,
     );
-    storeStruct.ref.get_local_registration_id = ffi.Pointer.fromFunction<DartSignalGetLocalRegistrationIdFunction>(
+    storeStruct.ref.get_local_registration_id = ffi.Pointer.fromFunction<SignalGetLocalRegistrationIdFunction>(
       _getLocalRegistrationIdCallback,
-      -1,
+      _errorCode,
     );
-    storeStruct.ref.save_identity = ffi.Pointer.fromFunction<DartSignalSaveIdentityKeyFunction>(
+    storeStruct.ref.save_identity = ffi.Pointer.fromFunction<SignalSaveIdentityKeyFunction>(
       _saveIdentityCallback,
-      -1,
+      _errorCode,
     );
-    storeStruct.ref.get_identity = ffi.Pointer.fromFunction<DartSignalGetIdentityKeyFunction>(
+    storeStruct.ref.get_identity = ffi.Pointer.fromFunction<SignalGetIdentityKeyFunction>(
       _getIdentityCallback,
-      -1,
+      _errorCode,
     );
-    storeStruct.ref.is_trusted_identity = ffi.Pointer.fromFunction<DartSignalIsTrustedIdentityFunction>(
+    storeStruct.ref.is_trusted_identity = ffi.Pointer.fromFunction<SignalIsTrustedIdentityFunction>(
       _isTrustedIdentityCallback,
-      -1,
+      _errorCode,
     );
     
     return storeStruct;
@@ -107,17 +110,17 @@ class StoreBridge {
     final stablePtr = _StoreHolder.register(store);
     storeStruct.ref.ctx = stablePtr;
     
-    storeStruct.ref.load_pre_key = ffi.Pointer.fromFunction<DartSignalLoadPreKeyFunction>(
+    storeStruct.ref.load_pre_key = ffi.Pointer.fromFunction<SignalLoadPreKeyFunction>(
       _loadPreKeyCallback,
-      -1,
+      _errorCode,
     );
-    storeStruct.ref.store_pre_key = ffi.Pointer.fromFunction<DartSignalStorePreKeyFunction>(
+    storeStruct.ref.store_pre_key = ffi.Pointer.fromFunction<SignalStorePreKeyFunction>(
       _storePreKeyCallback,
-      -1,
+      _errorCode,
     );
-    storeStruct.ref.remove_pre_key = ffi.Pointer.fromFunction<DartSignalRemovePreKeyFunction>(
+    storeStruct.ref.remove_pre_key = ffi.Pointer.fromFunction<SignalRemovePreKeyFunction>(
       _removePreKeyCallback,
-      -1,
+      _errorCode,
     );
     
     return storeStruct;
@@ -140,13 +143,13 @@ class StoreBridge {
     final stablePtr = _StoreHolder.register(store);
     storeStruct.ref.ctx = stablePtr;
     
-    storeStruct.ref.load_signed_pre_key = ffi.Pointer.fromFunction<DartSignalLoadSignedPreKeyFunction>(
+    storeStruct.ref.load_signed_pre_key = ffi.Pointer.fromFunction<SignalLoadSignedPreKeyFunction>(
       _loadSignedPreKeyCallback,
-      -1,
+      _errorCode,
     );
-    storeStruct.ref.store_signed_pre_key = ffi.Pointer.fromFunction<DartSignalStoreSignedPreKeyFunction>(
+    storeStruct.ref.store_signed_pre_key = ffi.Pointer.fromFunction<SignalStoreSignedPreKeyFunction>(
       _storeSignedPreKeyCallback,
-      -1,
+      _errorCode,
     );
     
     return storeStruct;
@@ -280,7 +283,7 @@ class StoreBridge {
     ffi.Pointer<ffi.Void> storeCtx,
     SignalConstPointerProtocolAddress addressPtr,
     SignalConstPointerPublicKey identityKeyPtr,
-    ffi.Int direction,
+    int direction,
   ) {
     try {
       final store = _StoreHolder.get<IdentityKeyStore>(storeCtx);
@@ -301,7 +304,7 @@ class StoreBridge {
   static int _loadPreKeyCallback(
     ffi.Pointer<ffi.Void> storeCtx,
     ffi.Pointer<SignalMutPointerPreKeyRecord> recordPtr,
-    ffi.Uint32 preKeyId,
+    int preKeyId,
   ) {
     try {
       final store = _StoreHolder.get<PreKeyStore>(storeCtx);
@@ -318,7 +321,7 @@ class StoreBridge {
 
   static int _storePreKeyCallback(
     ffi.Pointer<ffi.Void> storeCtx,
-    ffi.Uint32 preKeyId,
+    int preKeyId,
     SignalConstPointerPreKeyRecord recordPtr,
   ) {
     try {
@@ -335,7 +338,7 @@ class StoreBridge {
 
   static int _removePreKeyCallback(
     ffi.Pointer<ffi.Void> storeCtx,
-    ffi.Uint32 preKeyId,
+    int preKeyId,
   ) {
     try {
       final store = _StoreHolder.get<PreKeyStore>(storeCtx);
@@ -356,7 +359,7 @@ class StoreBridge {
   static int _loadSignedPreKeyCallback(
     ffi.Pointer<ffi.Void> storeCtx,
     ffi.Pointer<SignalMutPointerSignedPreKeyRecord> recordPtr,
-    ffi.Uint32 signedPreKeyId,
+    int signedPreKeyId,
   ) {
     try {
       final store = _StoreHolder.get<SignedPreKeyStore>(storeCtx);
@@ -373,7 +376,7 @@ class StoreBridge {
 
   static int _storeSignedPreKeyCallback(
     ffi.Pointer<ffi.Void> storeCtx,
-    ffi.Uint32 signedPreKeyId,
+    int signedPreKeyId,
     SignalConstPointerSignedPreKeyRecord recordPtr,
   ) {
     try {

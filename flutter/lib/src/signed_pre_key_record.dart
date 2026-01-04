@@ -39,10 +39,10 @@ class SignedPreKeyRecord {
       final resultPtr = arena<ffi.Pointer<SignalSignedPreKeyRecord>>();
       final buffer = arena<SignalBorrowedBuffer>();
       buffer.ref.base = arena<ffi.Uint8>(signature.length);
-      buffer.ref.base.asTypedList(signature.length).setAll(0, signature);
+      buffer.ref.base.cast<ffi.Uint8>().asTypedList(signature.length).setAll(0, signature);
       buffer.ref.length = signature.length;
       
-      final error = Ffi.instance.signedPreKeyRecordNew(
+      final error = Ffi.instance.signal_signed_pre_key_record_new(
         resultPtr,
         id,
         timestamp,
@@ -65,10 +65,10 @@ class SignedPreKeyRecord {
       final resultPtr = arena<ffi.Pointer<SignalSignedPreKeyRecord>>();
       final buffer = arena<SignalBorrowedBuffer>();
       buffer.ref.base = arena<ffi.Uint8>(bytes.length);
-      buffer.ref.base.asTypedList(bytes.length).setAll(0, bytes);
+      buffer.ref.base.cast<ffi.Uint8>().asTypedList(bytes.length).setAll(0, bytes);
       buffer.ref.length = bytes.length;
 
-      final error = Ffi.instance.signedPreKeyRecordDeserialize(
+      final error = Ffi.instance.signal_signed_pre_key_record_deserialize(
         resultPtr,
         buffer.ref,
       );
@@ -86,7 +86,7 @@ class SignedPreKeyRecord {
     return using((Arena arena) {
       final buffer = arena<SignalOwnedBuffer>();
       
-      final error = Ffi.instance.signedPreKeyRecordSerialize(
+      final error = Ffi.instance.signal_signed_pre_key_record_serialize(
         buffer,
         _ptr,
       );
@@ -113,7 +113,7 @@ class SignedPreKeyRecord {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
       
-      final error = Ffi.instance.signedPreKeyRecordGetId(
+      final error = Ffi.instance.signal_signed_pre_key_record_get_id(
         resultPtr,
         _ptr,
       );
@@ -132,7 +132,7 @@ class SignedPreKeyRecord {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint64>();
       
-      final error = Ffi.instance.signedPreKeyRecordGetTimestamp(
+      final error = Ffi.instance.signal_signed_pre_key_record_get_timestamp(
         resultPtr,
         _ptr,
       );
@@ -151,7 +151,7 @@ class SignedPreKeyRecord {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Pointer<SignalPublicKey>>();
       
-      final error = Ffi.instance.signedPreKeyRecordGetPublicKey(
+      final error = Ffi.instance.signal_signed_pre_key_record_get_public_key(
         resultPtr,
         _ptr,
       );
@@ -170,7 +170,7 @@ class SignedPreKeyRecord {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Pointer<SignalPrivateKey>>();
       
-      final error = Ffi.instance.signedPreKeyRecordGetPrivateKey(
+      final error = Ffi.instance.signal_signed_pre_key_record_get_private_key(
         resultPtr,
         _ptr,
       );
@@ -189,7 +189,7 @@ class SignedPreKeyRecord {
     return using((Arena arena) {
       final buffer = arena<SignalOwnedBuffer>();
       
-      final error = Ffi.instance.signedPreKeyRecordGetSignature(
+      final error = Ffi.instance.signal_signed_pre_key_record_get_signature(
         buffer,
         _ptr,
       );
@@ -198,7 +198,7 @@ class SignedPreKeyRecord {
 
       try {
         final result = Uint8List.fromList(
-          buffer.ref.base.asTypedList(buffer.ref.length)
+          buffer.ref.base.cast<ffi.Uint8>().asTypedList(buffer.ref.length)
         );
         return result;
       } finally {
@@ -215,6 +215,6 @@ class SignedPreKeyRecord {
 
   /// Frees the native resources associated with this signed pre-key record.
   void dispose() {
-    Ffi.instance.signedPreKeyRecordDestroy(_ptr);
+    Ffi.instance.signal_signed_pre_key_record_destroy(_ptr);
   }
 }

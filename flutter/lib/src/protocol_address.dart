@@ -33,7 +33,7 @@ class ProtocolAddress {
     final outputPtr = malloc<ffi.Pointer<SignalProtocolAddress>>();
 
     try {
-      final error = Ffi.instance.addressNew(outputPtr, namePtr, deviceId);
+      final error = Ffi.instance.signal_address_new(outputPtr, namePtr, deviceId);
       checkError(error);
       _nativeHandle = outputPtr.value;
     } finally {
@@ -51,7 +51,7 @@ class ProtocolAddress {
     // Get name
     final nameOutPtr = malloc<ffi.Pointer<ffi.Char>>();
     try {
-      final error = Ffi.instance.addressGetName(nameOutPtr, _nativeHandle!);
+      final error = Ffi.instance.signal_address_get_name(nameOutPtr, _nativeHandle!);
       checkError(error);
       name = nameOutPtr.value.cast<Utf8>().toDartString();
     } finally {
@@ -62,7 +62,7 @@ class ProtocolAddress {
     final deviceIdOutPtr = malloc<ffi.Uint32>();
     try {
       final error =
-          Ffi.instance.addressGetDeviceId(deviceIdOutPtr, _nativeHandle!);
+          Ffi.instance.signal_address_get_device_id(deviceIdOutPtr, _nativeHandle!);
       checkError(error);
       deviceId = deviceIdOutPtr.value;
     } finally {
@@ -81,7 +81,7 @@ class ProtocolAddress {
   /// Disposes the native resources
   void dispose() {
     if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
-      Ffi.instance.addressDestroy(_nativeHandle!);
+      Ffi.instance.signal_address_destroy(_nativeHandle!);
       _nativeHandle = null;
     }
   }

@@ -22,7 +22,10 @@ void checkError(ffi.Pointer<SignalFfiError> error) {
   }
 
   try {
-    final messagePtr = Ffi.instance.signal_error_get_message(error);
+    final out = calloc<ffi.Pointer<ffi.Char>>();
+    Ffi.instance.signal_error_get_message(out, error);
+    final messagePtr = out.value;
+    calloc.free(out);
     final code = Ffi.instance.signal_error_get_type(error);
 
     String message = 'Unknown error';

@@ -28,10 +28,10 @@ class SessionRecord {
       final resultPtr = arena<ffi.Pointer<SignalSessionRecord>>();
       final buffer = arena<SignalBorrowedBuffer>();
       buffer.ref.base = arena<ffi.Uint8>(bytes.length);
-      buffer.ref.base.asTypedList(bytes.length).setAll(0, bytes);
+      buffer.ref.base.cast<ffi.Uint8>().asTypedList(bytes.length).setAll(0, bytes);
       buffer.ref.length = bytes.length;
 
-      final error = Ffi.instance.sessionRecordDeserialize(
+      final error = Ffi.instance.signal_session_record_deserialize(
         resultPtr,
         buffer.ref,
       );
@@ -49,7 +49,7 @@ class SessionRecord {
     return using((Arena arena) {
       final buffer = arena<SignalOwnedBuffer>();
       
-      final error = Ffi.instance.sessionRecordSerialize(
+      final error = Ffi.instance.signal_session_record_serialize(
         buffer,
         _ptr,
       );
@@ -58,7 +58,7 @@ class SessionRecord {
 
       try {
         final result = Uint8List.fromList(
-          buffer.ref.base.asTypedList(buffer.ref.length)
+          buffer.ref.base.cast<ffi.Uint8>().asTypedList(buffer.ref.length)
         );
         return result;
       } finally {
@@ -78,7 +78,7 @@ class SessionRecord {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Bool>();
       
-      final error = Ffi.instance.sessionRecordHasUsableSenderChain(
+      final error = Ffi.instance.signal_session_record_has_usable_sender_chain(
         resultPtr,
         _ptr,
         now,
@@ -97,7 +97,7 @@ class SessionRecord {
   /// 
   /// Throws [SignalException] on error.
   void archiveCurrentState() {
-    final error = Ffi.instance.sessionRecordArchiveCurrentState(_ptr);
+    final error = Ffi.instance.signal_session_record_archive_current_state(_ptr);
     checkError(error);
   }
 
@@ -109,7 +109,7 @@ class SessionRecord {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
       
-      final error = Ffi.instance.sessionRecordGetRemoteRegistrationId(
+      final error = Ffi.instance.signal_session_record_get_remote_registration_id(
         resultPtr,
         _ptr,
       );
@@ -130,7 +130,7 @@ class SessionRecord {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Bool>();
       
-      final error = Ffi.instance.sessionRecordCurrentRatchetKeyMatches(
+      final error = Ffi.instance.signal_session_record_current_ratchet_key_matches(
         resultPtr,
         _ptr,
         key.pointer,
@@ -149,6 +149,6 @@ class SessionRecord {
 
   /// Frees the native resources associated with this session record.
   void dispose() {
-    Ffi.instance.sessionRecordDestroy(_ptr);
+    Ffi.instance.signal_session_record_destroy(_ptr);
   }
 }

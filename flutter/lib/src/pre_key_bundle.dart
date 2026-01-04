@@ -62,18 +62,18 @@ class PreKeyBundle {
       // Prepare signed pre-key signature buffer
       final signedBuffer = arena<SignalBorrowedBuffer>();
       signedBuffer.ref.base = arena<ffi.Uint8>(signedPreKeySignature.length);
-      signedBuffer.ref.base.asTypedList(signedPreKeySignature.length)
+      signedBuffer.ref.base.cast<ffi.Uint8>().asTypedList(signedPreKeySignature.length)
           .setAll(0, signedPreKeySignature);
       signedBuffer.ref.length = signedPreKeySignature.length;
       
       // Prepare Kyber pre-key signature buffer
       final kyberBuffer = arena<SignalBorrowedBuffer>();
       kyberBuffer.ref.base = arena<ffi.Uint8>(kyberPreKeySignature.length);
-      kyberBuffer.ref.base.asTypedList(kyberPreKeySignature.length)
+      kyberBuffer.ref.base.cast<ffi.Uint8>().asTypedList(kyberPreKeySignature.length)
           .setAll(0, kyberPreKeySignature);
       kyberBuffer.ref.length = kyberPreKeySignature.length;
       
-      final error = Ffi.instance.preKeyBundleNew(
+      final error = Ffi.instance.signal_pre_key_bundle_new(
         resultPtr,
         registrationId,
         deviceId,
@@ -102,7 +102,7 @@ class PreKeyBundle {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
       
-      final error = Ffi.instance.preKeyBundleGetRegistrationId(
+      final error = Ffi.instance.signal_pre_key_bundle_get_registration_id(
         resultPtr,
         _ptr,
       );
@@ -121,7 +121,7 @@ class PreKeyBundle {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
       
-      final error = Ffi.instance.preKeyBundleGetDeviceId(
+      final error = Ffi.instance.signal_pre_key_bundle_get_device_id(
         resultPtr,
         _ptr,
       );
@@ -140,7 +140,7 @@ class PreKeyBundle {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
       
-      final error = Ffi.instance.preKeyBundleGetPreKeyId(
+      final error = Ffi.instance.signal_pre_key_bundle_get_pre_key_id(
         resultPtr,
         _ptr,
       );
@@ -159,7 +159,7 @@ class PreKeyBundle {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Pointer<SignalPublicKey>>();
       
-      final error = Ffi.instance.preKeyBundleGetPreKeyPublic(
+      final error = Ffi.instance.signal_pre_key_bundle_get_pre_key_public(
         resultPtr,
         _ptr,
       );
@@ -182,7 +182,7 @@ class PreKeyBundle {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
       
-      final error = Ffi.instance.preKeyBundleGetSignedPreKeyId(
+      final error = Ffi.instance.signal_pre_key_bundle_get_signed_pre_key_id(
         resultPtr,
         _ptr,
       );
@@ -201,7 +201,7 @@ class PreKeyBundle {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Pointer<SignalPublicKey>>();
       
-      final error = Ffi.instance.preKeyBundleGetSignedPreKeyPublic(
+      final error = Ffi.instance.signal_pre_key_bundle_get_signed_pre_key_public(
         resultPtr,
         _ptr,
       );
@@ -220,7 +220,7 @@ class PreKeyBundle {
     return using((Arena arena) {
       final buffer = arena<SignalOwnedBuffer>();
       
-      final error = Ffi.instance.preKeyBundleGetSignedPreKeySignature(
+      final error = Ffi.instance.signal_pre_key_bundle_get_signed_pre_key_signature(
         buffer,
         _ptr,
       );
@@ -229,7 +229,7 @@ class PreKeyBundle {
 
       try {
         final result = Uint8List.fromList(
-          buffer.ref.base.asTypedList(buffer.ref.length)
+          buffer.ref.base.cast<ffi.Uint8>().asTypedList(buffer.ref.length)
         );
         return result;
       } finally {
@@ -247,7 +247,7 @@ class PreKeyBundle {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Pointer<SignalPublicKey>>();
       
-      final error = Ffi.instance.preKeyBundleGetIdentityKey(
+      final error = Ffi.instance.signal_pre_key_bundle_get_identity_key(
         resultPtr,
         _ptr,
       );
@@ -265,6 +265,6 @@ class PreKeyBundle {
 
   /// Frees the native resources associated with this pre-key bundle.
   void dispose() {
-    Ffi.instance.preKeyBundleDestroy(_ptr);
+    Ffi.instance.signal_pre_key_bundle_destroy(_ptr);
   }
 }
