@@ -193,9 +193,9 @@ class SessionCipher {
     try {
       final outputBuffer = calloc<SignalOwnedBuffer>();
       try {
-        // Wrap message pointer
+        // Wrap message pointer - now message.pointer is SignalSignalMessage type
         final messageWrapper = calloc<SignalConstPointerSignalMessage>();
-        messageWrapper.ref.raw = message.pointer.cast();
+        messageWrapper.ref.raw = message.pointer;
         
         // Wrap address pointer
         final addressWrapper = calloc<SignalConstPointerProtocolAddress>();

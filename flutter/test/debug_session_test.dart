@@ -69,16 +69,38 @@ void main() {
     final bobSession = bobStores.sessionStore.loadSession(aliceAddress);
     print('Bob session after decrypt: ${bobSession?.hasUsableSenderChain(DateTime.now().millisecondsSinceEpoch)}');
 
-    // Second message
-    print('\n--- Message 2 ---');
+    // Second message (before receiving Bob's reply)
+    // NOTE: This is EXPECTED to be PreKey because Alice hasn't received Bob's acknowledgment yet.
+    // In Signal Protocol, Alice will continue sending PreKey messages until she receives
+    // and decrypts a reply from Bob, which clears the unacknowledged_pre_key_message.
+    print('\n--- Message 2 (before Bob reply) ---');
     final msg2 = Uint8List.fromList(utf8.encode('Message 2'));
     final cipher2 = await aliceCipher.encrypt(msg2);
     print('Encrypted: ${cipher2.runtimeType}');
     
-    if (cipher2 is PreKeySignalMessage) {
-      print('❌ ERROR: Second message is PreKey (should be SignalMessage)');
-    } else if (cipher2 is SignalMessage) {
-      print('✅ Second message is SignalMessage (correct)');
-    }
+    // This is correct behavior - still PreKey because no Bob reply yet
+    expect(cipher2, isA<PreKeySignalMessage>());
+    print('✅ Correctly still PreKey (Alice has not received Bob reply yet)');
+    
+    // Now Bob replies
+    print('\n--- Bob replies ---');
+    final bobReply = await bobCipher.encrypt(Uint8List.fromList(utf8.encode('Bob reply')));
+    print('Bob reply type: ${bobReply.runtimeType}');
+    expect(bobReply, isA<SignalMessage>());
+    
+    // Alice decrypts Bob's reply
+    print('\n--- Alice decrypts Bob reply ---');
+    final aliceDecrypted = await aliceCipher.decrypt(bobReply as SignalMessage);
+    print('Alice got: ${utf8.decode(aliceDecrypted)}');
+    
+    // Now Message 3 should be SignalMessage
+    print('\n--- Message 3 (after Bob reply) ---');
+    final msg3 = Uint8List.fromList(utf8.encode('Message 3'));
+    final cipher3 = await aliceCipher.encrypt(msg3);
+    print('Encrypted: ${cipher3.runtimeType}');
+    
+    // NOW it should be SignalMessage because Alice received Bob's acknowledgment
+    expect(cipher3, isA<SignalMessage>());
+    print('✅ SignalMessage - session fully established');
   });
 }
