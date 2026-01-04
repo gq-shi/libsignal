@@ -12,6 +12,10 @@ class SignalMessage {
   final ffi.Pointer<ffi.Opaque> _ptr;
 
   SignalMessage._(this._ptr);
+  
+  /// Internal constructor from CiphertextMessage pointer (package private)
+  SignalMessage.fromCiphertext(ffi.Pointer<SignalCiphertextMessage> ptr) 
+      : _ptr = ptr.cast<ffi.Opaque>();
 
   /// Gets the internal pointer to the signal message.
   ffi.Pointer<ffi.Opaque> get pointer => _ptr;
@@ -28,6 +32,10 @@ class PreKeySignalMessage {
   final ffi.Pointer<SignalPreKeySignalMessage> _ptr;
 
   PreKeySignalMessage._(this._ptr);
+  
+  /// Internal constructor from CiphertextMessage pointer (package private)
+  PreKeySignalMessage.fromCiphertext(ffi.Pointer<SignalCiphertextMessage> ptr) 
+      : _ptr = ptr.cast<SignalPreKeySignalMessage>();
 
   /// Gets the internal pointer to the pre-key signal message.
   ffi.Pointer<SignalPreKeySignalMessage> get pointer => _ptr;

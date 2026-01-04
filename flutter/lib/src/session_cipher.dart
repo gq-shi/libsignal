@@ -1,12 +1,17 @@
 // Copyright 2024 Signal Messenger, LLC.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import 'dart:ffi' as ffi;
 import 'dart:typed_data';
+import 'package:ffi/ffi.dart';
 
 import 'protocol_address.dart';
-import 'messages.dart';
+import 'messages.dart' as messages;
 import 'stores.dart';
 import 'error.dart';
+import 'native/ffi_bridge.dart';
+import 'native/libsignal_ffi_bindings.dart';
+import 'native/store_bridge.dart';
 
 /// High-level interface for encrypting and decrypting messages in a Signal Protocol session.
 /// 
@@ -70,10 +75,100 @@ class SessionCipher {
     Uint8List message, {
     DateTime? timestamp,
   }) async {
-    throw UnimplementedError(
-      'SessionCipher.encrypt requires FFI callback bridge implementation. '
-      'See PROTOCOL_IMPLEMENTATION.md for implementation options.',
-    );
+    final sessionStorePtr = StoreBridge.createSessionStore(sessionStore);
+    final identityStorePtr = StoreBridge.createIdentityKeyStore(identityKeyStore);
+    
+    try {
+      final ciphertextWrapper = calloc<SignalMutPointerCiphertextMessage>();
+      try {
+        // Wrap address for FFI call
+        final addressWrapper = calloc<SignalConstPointerProtocolAddress>();
+        addressWrapper.ref.raw = remoteAddress.nativeHandle;
+        
+        // Create borrowed buffer from message
+        final buffer = calloc<SignalBorrowedBuffer>();
+        final messagePtr = calloc<ffi.Uint8>(message.length);
+        messagePtr.asTypedList(message.length).setAll(0, message);
+        buffer.ref.base = messagePtr.cast<ffi.UnsignedChar>();
+        buffer.ref.length = message.length;
+        
+        try {
+          // Wrap store pointers  
+          final sessionWrapper = calloc<SignalConstPointerFfiSessionStoreStruct>();
+          sessionWrapper.ref.raw = sessionStorePtr.cast<SignalSessionStore>();
+          
+          final identityWrapper = calloc<SignalConstPointerFfiIdentityKeyStoreStruct>();
+          identityWrapper.ref.raw = identityStorePtr.cast<SignalIdentityKeyStore>();
+          
+          try {
+            final now = (timestamp ?? DateTime.now()).millisecondsSinceEpoch;
+            
+            // Call encrypt FFI function
+            final error = Ffi.instance.signal_encrypt_message(
+              ciphertextWrapper,
+              buffer.ref,
+              addressWrapper.ref,
+              sessionWrapper.ref,
+              identityWrapper.ref,
+              now,
+            );
+            
+            if (error != ffi.nullptr) {
+              checkError(error);
+            }
+            
+            // Get the ciphertext message pointer
+            final ciphertextPtr = ciphertextWrapper.ref.raw;
+            
+            // Determine message type
+            final typePtr = calloc<ffi.Uint8>();
+            try {
+              final wrapper2 = calloc<SignalConstPointerCiphertextMessage>();
+              wrapper2.ref.raw = ciphertextPtr;
+              
+              final typeError = Ffi.instance.signal_ciphertext_message_type(
+                typePtr,
+                wrapper2.ref,
+              );
+              
+              calloc.free(wrapper2);
+              
+              if (typeError != ffi.nullptr) {
+                checkError(typeError);
+              }
+              
+              final type = messages.CiphertextMessageType.fromValue(typePtr.value);
+              
+              // Return appropriate message type based on ciphertext type
+              switch (type) {
+                case messages.CiphertextMessageType.whisper:
+                  // Convert to SignalMessage
+                  return messages.SignalMessage.fromCiphertext(ciphertextPtr);
+                case messages.CiphertextMessageType.preKey:
+                  // Convert to PreKeySignalMessage
+                  return messages.PreKeySignalMessage.fromCiphertext(ciphertextPtr);
+                default:
+                  throw SignalException('Unexpected ciphertext message type: ${type.value}');
+              }
+            } finally {
+              calloc.free(typePtr);
+            }
+          } finally {
+            calloc.free(sessionWrapper);
+            calloc.free(identityWrapper);
+          }
+        } finally {
+          calloc.free(messagePtr);
+          calloc.free(buffer);
+          calloc.free(addressWrapper);
+        }
+      } finally {
+        calloc.free(ciphertextWrapper);
+      }
+    } finally {
+      StoreBridge.freeSessionStore(sessionStorePtr);
+      StoreBridge.freeIdentityKeyStore(identityStorePtr);
+    }
   }
 
   /// Decrypts a regular Signal message.
@@ -88,11 +183,66 @@ class SessionCipher {
   /// Throws [InvalidKeyIdException] if the message uses an unknown key.
   /// Throws [InvalidKeyException] if the message signature is invalid.
   /// Throws [UntrustedIdentityException] if the identity key has changed.
-  Future<Uint8List> decrypt(SignalMessage message) async {
-    throw UnimplementedError(
-      'SessionCipher.decrypt requires FFI callback bridge implementation. '
-      'See PROTOCOL_IMPLEMENTATION.md for implementation options.',
-    );
+  Future<Uint8List> decrypt(messages.SignalMessage message) async {
+    final sessionStorePtr = StoreBridge.createSessionStore(sessionStore);
+    final identityStorePtr = StoreBridge.createIdentityKeyStore(identityKeyStore);
+    
+    try {
+      final outputBuffer = calloc<SignalOwnedBuffer>();
+      try {
+        // Wrap message pointer
+        final messageWrapper = calloc<SignalConstPointerSignalMessage>();
+        messageWrapper.ref.raw = message.pointer.cast();
+        
+        // Wrap address pointer
+        final addressWrapper = calloc<SignalConstPointerProtocolAddress>();
+        addressWrapper.ref.raw = remoteAddress.nativeHandle;
+        
+        // Wrap store pointers
+        final sessionWrapper = calloc<SignalConstPointerFfiSessionStoreStruct>();
+        sessionWrapper.ref.raw = sessionStorePtr.cast<SignalSessionStore>();
+        
+        final identityWrapper = calloc<SignalConstPointerFfiIdentityKeyStoreStruct>();
+        identityWrapper.ref.raw = identityStorePtr.cast<SignalIdentityKeyStore>();
+        
+        try {
+          // Call decrypt FFI function
+          final error = Ffi.instance.signal_decrypt_message(
+            outputBuffer,
+            messageWrapper.ref,
+            addressWrapper.ref,
+            sessionWrapper.ref,
+            identityWrapper.ref,
+          );
+          
+          if (error != ffi.nullptr) {
+            checkError(error);
+          }
+          
+          // Extract decrypted data from owned buffer
+          final buffer = outputBuffer.ref;
+          final data = Uint8List.fromList(
+            buffer.base.cast<ffi.Uint8>().asTypedList(buffer.length),
+          );
+          
+          return data;
+        } finally {
+          calloc.free(messageWrapper);
+          calloc.free(addressWrapper);
+          calloc.free(sessionWrapper);
+          calloc.free(identityWrapper);
+        }
+      } finally {
+        // Free the owned buffer
+        if (outputBuffer.ref.base != ffi.nullptr) {
+          Ffi.instance.signal_free_buffer(outputBuffer.ref.base, outputBuffer.ref.length);
+        }
+        calloc.free(outputBuffer);
+      }
+    } finally {
+      StoreBridge.freeSessionStore(sessionStorePtr);
+      StoreBridge.freeIdentityKeyStore(identityStorePtr);
+    }
   }
 
   /// Decrypts a PreKey Signal message and establishes a session.
@@ -107,11 +257,86 @@ class SessionCipher {
   /// - Updates the session store
   /// 
   /// Throws exceptions similar to [decrypt].
-  Future<Uint8List> decryptPreKey(PreKeySignalMessage message) async {
-    throw UnimplementedError(
-      'SessionCipher.decryptPreKey requires FFI callback bridge implementation. '
-      'See PROTOCOL_IMPLEMENTATION.md for implementation options.',
-    );
+  Future<Uint8List> decryptPreKey(messages.PreKeySignalMessage message) async {
+    final sessionStorePtr = StoreBridge.createSessionStore(sessionStore);
+    final identityStorePtr = StoreBridge.createIdentityKeyStore(identityKeyStore);
+    final preKeyStorePtr = StoreBridge.createPreKeyStore(preKeyStore);
+    final signedPreKeyStorePtr = StoreBridge.createSignedPreKeyStore(signedPreKeyStore);
+    
+    try {
+      final outputBuffer = calloc<SignalOwnedBuffer>();
+      try {
+        // Wrap message pointer
+        final messageWrapper = calloc<SignalConstPointerPreKeySignalMessage>();
+        messageWrapper.ref.raw = message.pointer;
+        
+        // Wrap address pointer
+        final addressWrapper = calloc<SignalConstPointerProtocolAddress>();
+        addressWrapper.ref.raw = remoteAddress.nativeHandle;
+        
+        // Wrap store pointers
+        final sessionWrapper = calloc<SignalConstPointerFfiSessionStoreStruct>();
+        sessionWrapper.ref.raw = sessionStorePtr.cast<SignalSessionStore>();
+        
+        final identityWrapper = calloc<SignalConstPointerFfiIdentityKeyStoreStruct>();
+        identityWrapper.ref.raw = identityStorePtr.cast<SignalIdentityKeyStore>();
+        
+        final preKeyWrapper = calloc<SignalConstPointerFfiPreKeyStoreStruct>();
+        preKeyWrapper.ref.raw = preKeyStorePtr.cast<SignalPreKeyStore>();
+        
+        final signedPreKeyWrapper = calloc<SignalConstPointerFfiSignedPreKeyStoreStruct>();
+        signedPreKeyWrapper.ref.raw = signedPreKeyStorePtr.cast<SignalSignedPreKeyStore>();
+        
+        // Kyber is not yet implemented, use nullptr
+        final kyberWrapper = calloc<SignalConstPointerFfiKyberPreKeyStoreStruct>();
+        kyberWrapper.ref.raw = ffi.nullptr.cast();
+        
+        try {
+          // Call decrypt prekey FFI function
+          final error = Ffi.instance.signal_decrypt_pre_key_message(
+            outputBuffer,
+            messageWrapper.ref,
+            addressWrapper.ref,
+            sessionWrapper.ref,
+            identityWrapper.ref,
+            preKeyWrapper.ref,
+            signedPreKeyWrapper.ref,
+            kyberWrapper.ref,
+          );
+          
+          if (error != ffi.nullptr) {
+            checkError(error);
+          }
+          
+          // Extract decrypted data from owned buffer
+          final buffer = outputBuffer.ref;
+          final data = Uint8List.fromList(
+            buffer.base.cast<ffi.Uint8>().asTypedList(buffer.length),
+          );
+          
+          return data;
+        } finally {
+          calloc.free(messageWrapper);
+          calloc.free(addressWrapper);
+          calloc.free(sessionWrapper);
+          calloc.free(identityWrapper);
+          calloc.free(preKeyWrapper);
+          calloc.free(signedPreKeyWrapper);
+          calloc.free(kyberWrapper);
+        }
+      } finally {
+        // Free the owned buffer
+        if (outputBuffer.ref.base != ffi.nullptr) {
+          Ffi.instance.signal_free_buffer(outputBuffer.ref.base, outputBuffer.ref.length);
+        }
+        calloc.free(outputBuffer);
+      }
+    } finally {
+      StoreBridge.freeSessionStore(sessionStorePtr);
+      StoreBridge.freeIdentityKeyStore(identityStorePtr);
+      StoreBridge.freePreKeyStore(preKeyStorePtr);
+      StoreBridge.freeSignedPreKeyStore(signedPreKeyStorePtr);
+    }
   }
 
   /// Gets the remote registration ID from the current session.
