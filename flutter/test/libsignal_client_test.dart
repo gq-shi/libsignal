@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libsignal_client/libsignal_client.dart';
 
@@ -116,7 +117,7 @@ void main() {
     test('signs and verifies message', () {
       final privateKey = PrivateKey.generate();
       final publicKey = privateKey.getPublicKey();
-      final message = [1, 2, 3, 4, 5];
+      final message = Uint8List.fromList([1, 2, 3, 4, 5]);
 
       final signature = privateKey.sign(message);
       expect(signature.length, greaterThan(0));
@@ -131,8 +132,8 @@ void main() {
     test('detects invalid signature', () {
       final privateKey = PrivateKey.generate();
       final publicKey = privateKey.getPublicKey();
-      final message = [1, 2, 3, 4, 5];
-      final badSignature = List.filled(64, 0);
+      final message = Uint8List.fromList([1, 2, 3, 4, 5]);
+      final badSignature = Uint8List(64);
 
       final isValid = publicKey.verify(message, badSignature);
       expect(isValid, isFalse);
@@ -214,7 +215,7 @@ void main() {
       final privateKey = PrivateKey.generate();
       final publicKey = privateKey.getPublicKey();
       final identityKey = IdentityKey(publicKey);
-      final message = [1, 2, 3, 4, 5];
+      final message = Uint8List.fromList([1, 2, 3, 4, 5]);
 
       final signature = privateKey.sign(message);
       final isValid = identityKey.verify(message, signature);
@@ -253,7 +254,7 @@ void main() {
 
     test('can sign and verify with key pair', () {
       final keyPair = IdentityKeyPair.generate();
-      final message = [1, 2, 3, 4, 5];
+      final message = Uint8List.fromList([1, 2, 3, 4, 5]);
 
       final signature = keyPair.privateKey.sign(message);
       final isValid = keyPair.publicKey.verify(message, signature);

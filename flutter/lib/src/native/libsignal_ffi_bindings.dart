@@ -5,23 +5,23 @@ import 'package:ffi/ffi.dart';
 import 'libsignal_ffi.dart';
 
 // ===== Opaque Types =====
-class SignalProtocolAddress extends ffi.Opaque {}
+final class SignalProtocolAddress extends ffi.Opaque {}
 
-class SignalPublicKey extends ffi.Opaque {}
+final class SignalPublicKey extends ffi.Opaque {}
 
-class SignalPrivateKey extends ffi.Opaque {}
+final class SignalPrivateKey extends ffi.Opaque {}
 
-class SignalFfiError extends ffi.Opaque {}
+final class SignalFfiError extends ffi.Opaque {}
 
-class SignalMessage extends ffi.Opaque {}
+final class SignalMessage extends ffi.Opaque {}
 
-class SignalPreKeySignalMessage extends ffi.Opaque {}
+final class SignalPreKeySignalMessage extends ffi.Opaque {}
 
-class SignalSessionRecord extends ffi.Opaque {}
+final class SignalSessionRecord extends ffi.Opaque {}
 
-class SignalSenderKeyRecord extends ffi.Opaque {}
+final class SignalSenderKeyRecord extends ffi.Opaque {}
 
-class SignalIdentityKeyPair extends ffi.Opaque {}
+final class SignalIdentityKeyPair extends ffi.Opaque {}
 
 // ===== Structs =====
 
@@ -66,8 +66,8 @@ typedef signal_error_get_message_native = ffi.Pointer<ffi.Char> Function(
 typedef SignalErrorGetMessage = ffi.Pointer<ffi.Char> Function(
     SignalFfiErrorPtr);
 
-typedef signal_error_get_code_native = ffi.Uint32 Function(SignalFfiErrorPtr);
-typedef SignalErrorGetCode = int Function(SignalFfiErrorPtr);
+typedef signal_error_get_type_native = ffi.Uint32 Function(SignalFfiErrorPtr);
+typedef SignalErrorGetType = int Function(SignalFfiErrorPtr);
 
 typedef signal_error_free_native = ffi.Void Function(SignalFfiErrorPtr);
 typedef SignalErrorFree = void Function(SignalFfiErrorPtr);
@@ -135,19 +135,17 @@ typedef SignalPublicKeySerialize = SignalFfiErrorPtr Function(
   ffi.Pointer<SignalPublicKey>,
 );
 
-typedef signal_publickey_verify_native = ffi.Uint8 Function(
+typedef signal_publickey_verify_native = SignalFfiErrorPtr Function(
+  ffi.Pointer<ffi.Bool>,
   ffi.Pointer<SignalPublicKey>,
-  ffi.Pointer<ffi.Uint8>,
-  ffi.Size,
-  ffi.Pointer<ffi.Uint8>,
-  ffi.Size,
+  SignalBorrowedBuffer,
+  SignalBorrowedBuffer,
 );
-typedef SignalPublicKeyVerify = int Function(
+typedef SignalPublicKeyVerify = SignalFfiErrorPtr Function(
+  ffi.Pointer<ffi.Bool>,
   ffi.Pointer<SignalPublicKey>,
-  ffi.Pointer<ffi.Uint8>,
-  int,
-  ffi.Pointer<ffi.Uint8>,
-  int,
+  SignalBorrowedBuffer,
+  SignalBorrowedBuffer,
 );
 
 typedef signal_publickey_destroy_native = ffi.Void Function(
@@ -252,7 +250,7 @@ class SignalFfiBindings {
 
   // Error handling
   late final SignalErrorGetMessage errorGetMessage;
-  late final SignalErrorGetCode errorGetCode;
+  late final SignalErrorGetType errorGetType;
   late final SignalErrorFree errorFree;
   late final SignalFreeString freeString;
   late final SignalFreeBuffer freeBuffer;
@@ -288,9 +286,9 @@ class SignalFfiBindings {
         .lookup<ffi.NativeFunction<signal_error_get_message_native>>(
             'signal_error_get_message')
         .asFunction();
-    errorGetCode = _dylib
-        .lookup<ffi.NativeFunction<signal_error_get_code_native>>(
-            'signal_error_get_code')
+    errorGetType = _dylib
+        .lookup<ffi.NativeFunction<signal_error_get_type_native>>(
+            'signal_error_get_type')
         .asFunction();
     errorFree = _dylib
         .lookup<ffi.NativeFunction<signal_error_free_native>>(

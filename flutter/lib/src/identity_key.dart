@@ -63,23 +63,38 @@ class PublicKey {
 
   /// Verifies a signature over a message
   bool verify(Uint8List message, Uint8List signature) {
+    final resultPtr = malloc<ffi.Bool>();
+    final messageBufferPtr = malloc<SignalBorrowedBuffer>();
+    final signatureBufferPtr = malloc<SignalBorrowedBuffer>();
+    
     final messagePtr = malloc<ffi.Uint8>(message.length);
     final sigPtr = malloc<ffi.Uint8>(signature.length);
 
     try {
+      // Copy data to native memory
       messagePtr.asTypedList(message.length).setAll(0, message);
       sigPtr.asTypedList(signature.length).setAll(0, signature);
 
-      final result = Ffi.instance.publicKeyVerify(
-        nativeHandle,
-        messagePtr,
-        message.length,
-        sigPtr,
-        signature.length,
-      );
+      // Setup borrowed buffers
+      messageBufferPtr.ref.base = messagePtr;
+      messageBufferPtr.ref.length = message.length;
+      signatureBufferPtr.ref.base = sigPtr;
+      signatureBufferPtr.ref.length = signature.length;
 
-      return result != 0;
+      // Call verify with correct signature
+      final error = Ffi.instance.publicKeyVerify(
+        resultPtr,
+        nativeHandle,
+        messageBufferPtr.ref,
+        signatureBufferPtr.ref,
+      );
+      checkError(error);
+
+      return resultPtr.value;
     } finally {
+      malloc.free(resultPtr);
+      malloc.free(messageBufferPtr);
+      malloc.free(signatureBufferPtr);
       malloc.free(messagePtr);
       malloc.free(sigPtr);
     }

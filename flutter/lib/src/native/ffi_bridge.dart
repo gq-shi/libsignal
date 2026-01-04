@@ -22,7 +22,7 @@ void checkError(ffi.Pointer<SignalFfiError> error) {
 
   try {
     final messagePtr = Ffi.instance.errorGetMessage(error);
-    final code = Ffi.instance.errorGetCode(error);
+    final code = Ffi.instance.errorGetType(error);
 
     String message = 'Unknown error';
     if (messagePtr != ffi.nullptr) {
