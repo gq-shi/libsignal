@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:libsignal_client/libsignal_client.dart';
 
@@ -107,7 +108,7 @@ class _MyHomePageState extends State<MyHomePage> {
     try {
       final privateKey = PrivateKey.generate();
       final publicKey = privateKey.getPublicKey();
-      final message = 'Hello, Signal!'.codeUnits;
+      final message = Uint8List.fromList('Hello, Signal!'.codeUnits);
 
       final signature = privateKey.sign(message);
       final isValid = publicKey.verify(message, signature);

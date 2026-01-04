@@ -35,7 +35,7 @@ class PublicKey {
     try {
       bytesPtr.asTypedList(bytes.length).setAll(0, bytes);
       final error =
-          Ffi.instance.publicKeyDeserialize(outputPtr, bytesPtr, bytes.length);
+          Ffi.instance.signal_publickey_deserialize(outputPtr, bytesPtr, bytes.length);
       checkError(error);
       return PublicKey._fromNativeHandle(outputPtr.value);
     } finally {
@@ -52,11 +52,11 @@ class PublicKey {
 
     final bufferPtr = malloc<SignalOwnedBuffer>();
     try {
-      final error = Ffi.instance.publicKeySerialize(bufferPtr, nativeHandle);
+      final error = Ffi.instance.signal_publickey_serialize(bufferPtr, nativeHandle);
       checkError(error);
 
       final buffer = bufferPtr.ref;
-      final bytes = buffer.base.asTypedList(buffer.length);
+      final bytes = buffer.base.cast<ffi.Uint8>().asTypedList(buffer.length);
       _cachedBytes = Uint8List.fromList(bytes);
 
       return _cachedBytes!;
@@ -87,7 +87,7 @@ class PublicKey {
       signatureBufferPtr.ref.length = signature.length;
 
       // Call verify with correct signature
-      final error = Ffi.instance.publicKeyVerify(
+      final error = Ffi.instance.signal_publickey_verify(
         resultPtr,
         nativeHandle,
         messageBufferPtr.ref,
@@ -119,7 +119,7 @@ class PublicKey {
   /// Disposes the native resources
   void dispose() {
     if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
-      Ffi.instance.publicKeyDestroy(_nativeHandle!);
+      Ffi.instance.signal_publickey_destroy(_nativeHandle!);
       _nativeHandle = null;
     }
   }
@@ -164,7 +164,7 @@ class PrivateKey {
     final outputPtr = malloc<ffi.Pointer<SignalPrivateKey>>();
 
     try {
-      final error = Ffi.instance.privateKeyGenerate(outputPtr);
+      final error = Ffi.instance.signal_privatekey_generate(outputPtr);
       checkError(error);
       return PrivateKey._fromNativeHandle(outputPtr.value);
     } finally {
@@ -184,7 +184,7 @@ class PrivateKey {
     try {
       bytesPtr.asTypedList(bytes.length).setAll(0, bytes);
       final error =
-          Ffi.instance.privateKeyDeserialize(outputPtr, bytesPtr, bytes.length);
+          Ffi.instance.signal_privatekey_deserialize(outputPtr, bytesPtr, bytes.length);
       checkError(error);
       return PrivateKey._fromNativeHandle(outputPtr.value);
     } finally {
@@ -197,11 +197,11 @@ class PrivateKey {
   Uint8List serialize() {
     final bufferPtr = malloc<SignalOwnedBuffer>();
     try {
-      final error = Ffi.instance.privateKeySerialize(bufferPtr, nativeHandle);
+      final error = Ffi.instance.signal_privatekey_serialize(bufferPtr, nativeHandle);
       checkError(error);
 
       final buffer = bufferPtr.ref;
-      final bytes = buffer.base.asTypedList(buffer.length);
+      final bytes = buffer.base.cast<ffi.Uint8>().asTypedList(buffer.length);
       return Uint8List.fromList(bytes);
     } finally {
       freeOwnedBuffer(bufferPtr);
@@ -215,7 +215,7 @@ class PrivateKey {
 
     try {
       final error =
-          Ffi.instance.privateKeyGetPublicKey(outputPtr, nativeHandle);
+          Ffi.instance.signal_privatekey_get_public_key(outputPtr, nativeHandle);
       checkError(error);
       return PublicKey._fromNativeHandle(outputPtr.value);
     } finally {
@@ -231,7 +231,7 @@ class PrivateKey {
 
     try {
       messagePtr.asTypedList(message.length).setAll(0, message);
-      final error = Ffi.instance.privateKeySign(
+      final error = Ffi.instance.signal_privatekey_sign(
         bufferPtr,
         nativeHandle,
         messagePtr,
@@ -240,7 +240,7 @@ class PrivateKey {
       checkError(error);
 
       final buffer = bufferPtr.ref;
-      final signature = buffer.base.asTypedList(buffer.length);
+      final signature = buffer.base.cast<ffi.Uint8>().asTypedList(buffer.length);
       return Uint8List.fromList(signature);
     } finally {
       malloc.free(messagePtr);
@@ -254,7 +254,7 @@ class PrivateKey {
     final bufferPtr = malloc<SignalOwnedBuffer>();
 
     try {
-      final error = Ffi.instance.privateKeyAgree(
+      final error = Ffi.instance.signal_privatekey_agree(
         bufferPtr,
         nativeHandle,
         publicKey.nativeHandle,
@@ -262,7 +262,7 @@ class PrivateKey {
       checkError(error);
 
       final buffer = bufferPtr.ref;
-      final secret = buffer.base.asTypedList(buffer.length);
+      final secret = buffer.base.cast<ffi.Uint8>().asTypedList(buffer.length);
       return Uint8List.fromList(secret);
     } finally {
       freeOwnedBuffer(bufferPtr);
@@ -284,7 +284,7 @@ class PrivateKey {
   /// Disposes the native resources
   void dispose() {
     if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
-      Ffi.instance.privateKeyDestroy(_nativeHandle!);
+      Ffi.instance.signal_privatekey_destroy(_nativeHandle!);
       _nativeHandle = null;
     }
   }
@@ -360,7 +360,7 @@ class IdentityKeyPair {
     final bufferPtr = malloc<SignalOwnedBuffer>();
 
     try {
-      final error = Ffi.instance.identityKeyPairSerialize(
+      final error = Ffi.instance.signal_identitykeypair_serialize(
         bufferPtr,
         publicKey.publicKey.nativeHandle,
         privateKey.nativeHandle,
@@ -368,7 +368,7 @@ class IdentityKeyPair {
       checkError(error);
 
       final buffer = bufferPtr.ref;
-      final bytes = buffer.base.asTypedList(buffer.length);
+      final bytes = buffer.base.cast<ffi.Uint8>().asTypedList(buffer.length);
       return Uint8List.fromList(bytes);
     } finally {
       freeOwnedBuffer(bufferPtr);
@@ -386,10 +386,10 @@ class IdentityKeyPair {
       final bytesPtr = malloc<ffi.Uint8>(bytes.length);
       bytesPtr.asTypedList(bytes.length).setAll(0, bytes);
       
-      borrowedBuffer.ref.base = bytesPtr;
+      borrowedBuffer.ref.base = bytesPtr.cast<UnsignedChar>();
       borrowedBuffer.ref.length = bytes.length;
 
-      final error = Ffi.instance.identityKeyPairDeserialize(
+      final error = Ffi.instance.signal_identitykeypair_deserialize(
         outputPtr,
         borrowedBuffer.ref,
       );

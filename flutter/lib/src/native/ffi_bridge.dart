@@ -2,6 +2,7 @@ import 'dart:ffi' as ffi;
 import 'package:ffi/ffi.dart';
 
 import 'libsignal_ffi_bindings.dart';
+import 'libsignal_ffi.dart';
 import '../error.dart';
 
 /// Singleton accessor for FFI bindings
@@ -9,7 +10,7 @@ class Ffi {
   static SignalFfiBindings? _instance;
 
   static SignalFfiBindings get instance {
-    _instance ??= SignalFfiBindings();
+    _instance ??= SignalFfiBindings(LibSignalFfi.dylib);
     return _instance!;
   }
 }
@@ -21,8 +22,8 @@ void checkError(ffi.Pointer<SignalFfiError> error) {
   }
 
   try {
-    final messagePtr = Ffi.instance.errorGetMessage(error);
-    final code = Ffi.instance.errorGetType(error);
+    final messagePtr = Ffi.instance.signal_error_get_message(error);
+    final code = Ffi.instance.signal_error_get_type(error);
 
     String message = 'Unknown error';
     if (messagePtr != ffi.nullptr) {
@@ -31,7 +32,7 @@ void checkError(ffi.Pointer<SignalFfiError> error) {
 
     throw _createException(message, code);
   } finally {
-    Ffi.instance.errorFree(error);
+    Ffi.instance.signal_error_free(error);
   }
 }
 
@@ -62,13 +63,13 @@ void freeOwnedBuffer(ffi.Pointer<SignalOwnedBuffer> buffer) {
 
   final buf = buffer.ref;
   if (buf.base != ffi.nullptr && buf.length > 0) {
-    Ffi.instance.freeBuffer(buf.base, buf.length);
+    Ffi.instance.signal_free_buffer(buf.base, buf.length);
   }
 }
 
 /// Helper to free strings
 void freeString(ffi.Pointer<ffi.Char> str) {
   if (str != ffi.nullptr) {
-    Ffi.instance.freeString(str);
+    Ffi.instance.signal_free_string(str);
   }
 }

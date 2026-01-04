@@ -9,12 +9,12 @@ import 'error.dart';
 /// Placeholder for SignalMessage class.
 /// This will be implemented with proper FFI bindings in the next phase.
 class SignalMessage {
-  final ffi.Pointer<SignalMessageOpaque> _ptr;
+  final ffi.Pointer<SignalMessage> _ptr;
 
   SignalMessage._(this._ptr);
 
   /// Gets the internal pointer to the signal message.
-  ffi.Pointer<SignalMessageOpaque> get pointer => _ptr;
+  ffi.Pointer<SignalMessage> get pointer => _ptr;
 
   /// Frees the native resources associated with this message.
   void dispose() {
@@ -25,12 +25,12 @@ class SignalMessage {
 /// Placeholder for PreKeySignalMessage class.
 /// This will be implemented with proper FFI bindings in the next phase.
 class PreKeySignalMessage {
-  final ffi.Pointer<SignalPreKeySignalMessageOpaque> _ptr;
+  final ffi.Pointer<SignalPreKeySignalMessage> _ptr;
 
   PreKeySignalMessage._(this._ptr);
 
   /// Gets the internal pointer to the pre-key signal message.
-  ffi.Pointer<SignalPreKeySignalMessageOpaque> get pointer => _ptr;
+  ffi.Pointer<SignalPreKeySignalMessage> get pointer => _ptr;
 
   /// Frees the native resources associated with this message.
   void dispose() {
