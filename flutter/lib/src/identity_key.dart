@@ -29,7 +29,7 @@ class PublicKey {
       throw InvalidKeyException('Public key bytes cannot be empty');
     }
 
-    final outputPtr = malloc<ffi.Pointer<SignalPublicKey>>();
+    final outputPtr = malloc<SignalMutPointerPublicKey>();
     final buffer = malloc<SignalBorrowedBuffer>();
     final bytesPtr = malloc<ffi.Uint8>(bytes.length);
 
@@ -40,7 +40,7 @@ class PublicKey {
       final error =
           Ffi.instance.signal_publickey_deserialize(outputPtr, buffer.ref);
       checkError(error);
-      return PublicKey._fromNativeHandle(outputPtr.value);
+      return PublicKey._fromNativeHandle(outputPtr.ref.raw);
     } finally {
       malloc.free(bytesPtr);
       malloc.free(buffer);
@@ -55,8 +55,10 @@ class PublicKey {
     }
 
     final bufferPtr = malloc<SignalOwnedBuffer>();
+    final wrapper = malloc<SignalConstPointerPublicKey>();
+    wrapper.ref.raw = nativeHandle;
     try {
-      final error = Ffi.instance.signal_publickey_serialize(bufferPtr, nativeHandle);
+      final error = Ffi.instance.signal_publickey_serialize(bufferPtr, wrapper.ref);
       checkError(error);
 
       final buffer = bufferPtr.ref;
@@ -67,6 +69,7 @@ class PublicKey {
     } finally {
       freeOwnedBuffer(bufferPtr);
       malloc.free(bufferPtr);
+      malloc.free(wrapper);
     }
   }
 
@@ -85,19 +88,22 @@ class PublicKey {
       sigPtr.asTypedList(signature.length).setAll(0, signature);
 
       // Setup borrowed buffers
-      messageBufferPtr.ref.base = messagePtr;
+      messageBufferPtr.ref.base = messagePtr.cast<ffi.UnsignedChar>();
       messageBufferPtr.ref.length = message.length;
-      signatureBufferPtr.ref.base = sigPtr;
+      signatureBufferPtr.ref.base = sigPtr.cast<ffi.UnsignedChar>();
       signatureBufferPtr.ref.length = signature.length;
 
       // Call verify with correct signature
+      final wrapper = malloc<SignalConstPointerPublicKey>();
+      wrapper.ref.raw = nativeHandle;
       final error = Ffi.instance.signal_publickey_verify(
         resultPtr,
-        nativeHandle,
+        wrapper.ref,
         messageBufferPtr.ref,
         signatureBufferPtr.ref,
       );
       checkError(error);
+      malloc.free(wrapper);
 
       return resultPtr.value;
     } finally {
@@ -123,7 +129,10 @@ class PublicKey {
   /// Disposes the native resources
   void dispose() {
     if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
-      Ffi.instance.signal_publickey_destroy(_nativeHandle!);
+      final wrapper = calloc<SignalMutPointerPublicKey>();
+      wrapper.ref.raw = _nativeHandle!;
+      Ffi.instance.signal_publickey_destroy(wrapper.ref);
+      calloc.free(wrapper);
       _nativeHandle = null;
     }
   }
@@ -165,12 +174,12 @@ class PrivateKey {
 
   /// Generates a new random private key
   factory PrivateKey.generate() {
-    final outputPtr = malloc<ffi.Pointer<SignalPrivateKey>>();
+    final outputPtr = malloc<SignalMutPointerPrivateKey>();
 
     try {
       final error = Ffi.instance.signal_privatekey_generate(outputPtr);
       checkError(error);
-      return PrivateKey._fromNativeHandle(outputPtr.value);
+      return PrivateKey._fromNativeHandle(outputPtr.ref.raw);
     } finally {
       malloc.free(outputPtr);
     }
@@ -182,7 +191,7 @@ class PrivateKey {
       throw InvalidKeyException('Private key bytes cannot be empty');
     }
 
-    final outputPtr = malloc<ffi.Pointer<SignalPrivateKey>>();
+    final outputPtr = malloc<SignalMutPointerPrivateKey>();
     final buffer = malloc<SignalBorrowedBuffer>();
     final bytesPtr = malloc<ffi.Uint8>(bytes.length);
 
@@ -193,7 +202,7 @@ class PrivateKey {
       final error =
           Ffi.instance.signal_privatekey_deserialize(outputPtr, buffer.ref);
       checkError(error);
-      return PrivateKey._fromNativeHandle(outputPtr.value);
+      return PrivateKey._fromNativeHandle(outputPtr.ref.raw);
     } finally {
       malloc.free(bytesPtr);
       malloc.free(buffer);
@@ -204,8 +213,10 @@ class PrivateKey {
   /// Serializes the private key to bytes
   Uint8List serialize() {
     final bufferPtr = malloc<SignalOwnedBuffer>();
+    final wrapper = malloc<SignalConstPointerPrivateKey>();
+    wrapper.ref.raw = nativeHandle;
     try {
-      final error = Ffi.instance.signal_privatekey_serialize(bufferPtr, nativeHandle);
+      final error = Ffi.instance.signal_privatekey_serialize(bufferPtr, wrapper.ref);
       checkError(error);
 
       final buffer = bufferPtr.ref;
@@ -214,20 +225,24 @@ class PrivateKey {
     } finally {
       freeOwnedBuffer(bufferPtr);
       malloc.free(bufferPtr);
+      malloc.free(wrapper);
     }
   }
 
   /// Gets the corresponding public key
   PublicKey getPublicKey() {
-    final outputPtr = malloc<ffi.Pointer<SignalPublicKey>>();
+    final outputPtr = malloc<SignalMutPointerPublicKey>();
+    final wrapper = malloc<SignalConstPointerPrivateKey>();
+    wrapper.ref.raw = nativeHandle;
 
     try {
       final error =
-          Ffi.instance.signal_privatekey_get_public_key(outputPtr, nativeHandle);
+          Ffi.instance.signal_privatekey_get_public_key(outputPtr, wrapper.ref);
       checkError(error);
-      return PublicKey._fromNativeHandle(outputPtr.value);
+      return PublicKey._fromNativeHandle(outputPtr.ref.raw);
     } finally {
       malloc.free(outputPtr);
+      malloc.free(wrapper);
     }
   }
   /// Gets the public key (convenience getter)
@@ -306,7 +321,10 @@ class PrivateKey {
   /// Disposes the native resources
   void dispose() {
     if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
-      Ffi.instance.signal_privatekey_destroy(_nativeHandle!);
+      final wrapper = calloc<SignalMutPointerPrivateKey>();
+      wrapper.ref.raw = _nativeHandle!;
+      Ffi.instance.signal_privatekey_destroy(wrapper.ref);
+      calloc.free(wrapper);
       _nativeHandle = null;
     }
   }
