@@ -30,12 +30,12 @@ class ProtocolAddress {
 
     // Create native handle
     final namePtr = name.toNativeUtf8().cast<ffi.Char>();
-    final outputPtr = malloc<ffi.Pointer<SignalProtocolAddress>>();
+    final outputPtr = calloc<SignalMutPointerProtocolAddress>();
 
     try {
       final error = Ffi.instance.signal_address_new(outputPtr, namePtr, deviceId);
       checkError(error);
-      _nativeHandle = outputPtr.value;
+      _nativeHandle = outputPtr.ref.raw;
     } finally {
       malloc.free(namePtr);
       malloc.free(outputPtr);
@@ -50,23 +50,29 @@ class ProtocolAddress {
 
     // Get name
     final nameOutPtr = malloc<ffi.Pointer<ffi.Char>>();
+    final wrapper = calloc<SignalConstPointerProtocolAddress>();
+    wrapper.ref.raw = _nativeHandle!;
     try {
-      final error = Ffi.instance.signal_address_get_name(nameOutPtr, _nativeHandle!);
+      final error = Ffi.instance.signal_address_get_name(nameOutPtr, wrapper.ref);
       checkError(error);
       name = nameOutPtr.value.cast<Utf8>().toDartString();
     } finally {
       malloc.free(nameOutPtr);
+      calloc.free(wrapper);
     }
 
     // Get device ID
     final deviceIdOutPtr = malloc<ffi.Uint32>();
+    final wrapper2 = calloc<SignalConstPointerProtocolAddress>();
+    wrapper2.ref.raw = _nativeHandle!;
     try {
       final error =
-          Ffi.instance.signal_address_get_device_id(deviceIdOutPtr, _nativeHandle!);
+          Ffi.instance.signal_address_get_device_id(deviceIdOutPtr, wrapper2.ref);
       checkError(error);
       deviceId = deviceIdOutPtr.value;
     } finally {
       malloc.free(deviceIdOutPtr);
+      calloc.free(wrapper2);
     }
   }
 
@@ -81,7 +87,10 @@ class ProtocolAddress {
   /// Disposes the native resources
   void dispose() {
     if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
-      Ffi.instance.signal_address_destroy(_nativeHandle!);
+      final wrapper = calloc<SignalMutPointerProtocolAddress>();
+      wrapper.ref.raw = _nativeHandle!;
+      Ffi.instance.signal_address_destroy(wrapper.ref);
+      calloc.free(wrapper);
       _nativeHandle = null;
     }
   }
