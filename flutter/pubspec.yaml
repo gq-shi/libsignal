@@ -1,0 +1,46 @@
+name: libsignal_client
+description: Flutter/Dart bindings for libsignal-client
+version: 0.86.6
+homepage: https://github.com/signalapp/libsignal
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  ffi: ^2.1.0
+  meta: ^1.9.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  ffigen: ^11.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        ffiPlugin: true
+      ios:
+        ffiPlugin: true
+      linux:
+        ffiPlugin: true
+      macos:
+        ffiPlugin: true
+      windows:
+        ffiPlugin: true
+
+ffigen:
+  name: 'SignalFfiBindings'
+  description: 'Bindings to `libsignal-ffi`'
+  output: 'lib/src/native/libsignal_ffi_bindings.dart'
+  headers:
+    entry-points:
+      - '../rust/bridge/ffi/signal_ffi.h'
+  preamble: |
+    // ignore_for_file: always_specify_types
+    // ignore_for_file: camel_case_types
+    // ignore_for_file: non_constant_identifier_names
