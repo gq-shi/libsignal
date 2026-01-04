@@ -401,14 +401,28 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<PreKeyStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Call store.loadPreKey(preKeyId)
-      // TODO: Convert to C pointer
+      final record = store.loadPreKey(preKeyId);
+      
+      // Clone the record for C code to use
+      final wrapper = calloc<SignalConstPointerPreKeyRecord>();
+      wrapper.ref.raw = record.nativeHandle;
+      
+      final error = Ffi.instance.signal_pre_key_record_clone(
+        recordPtr,
+        wrapper.ref,
+      );
+      
+      calloc.free(wrapper);
+      
+      if (error != ffi.nullptr) {
+        return _errorCode;
+      }
       
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 
@@ -512,9 +526,23 @@ class StoreBridge {
       if (store == null) return _errorCode;
 
       final record = store.loadKyberPreKey(kyberPreKeyId);
-      recordPtr.ref.raw = record.nativeHandle;
       
-      return 0; // Success
+      // Clone the record for C code to use
+      final wrapper = calloc<SignalConstPointerKyberPreKeyRecord>();
+      wrapper.ref.raw = record.nativeHandle;
+      
+      final error = Ffi.instance.signal_kyber_pre_key_record_clone(
+        recordPtr,
+        wrapper.ref,
+      );
+      
+      calloc.free(wrapper);
+      
+      if (error != ffi.nullptr) {
+        return _errorCode;
+      }
+      
+      return 0;
     } catch (e) {
       return _errorCode;
     }
