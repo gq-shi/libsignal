@@ -346,29 +346,36 @@ class IdentityKeyPair {
 
   /// Deserializes an identity key pair from bytes
   factory IdentityKeyPair.deserialize(Uint8List bytes) {
-    final publicKeyOutPtr = malloc<ffi.Pointer<SignalPublicKey>>();
-    final privateKeyOutPtr = malloc<ffi.Pointer<SignalPrivateKey>>();
-    final bytesPtr = malloc<ffi.Uint8>(bytes.length);
+    final outputPtr = malloc<SignalPairOfMutPointerPublicKeyMutPointerPrivateKey>();
+    final borrowedBuffer = malloc<SignalBorrowedBuffer>();
 
     try {
+      // Setup borrowed buffer
+      final bytesPtr = malloc<ffi.Uint8>(bytes.length);
       bytesPtr.asTypedList(bytes.length).setAll(0, bytes);
+      
+      borrowedBuffer.ref.base = bytesPtr;
+      borrowedBuffer.ref.length = bytes.length;
+
       final error = Ffi.instance.identityKeyPairDeserialize(
-        publicKeyOutPtr,
-        privateKeyOutPtr,
-        bytesPtr,
-        bytes.length,
+        outputPtr,
+        borrowedBuffer.ref,
       );
       checkError(error);
 
+      // Extract the pointers from the pair
+      final pair = outputPtr.ref;
       final publicKey =
-          IdentityKey(PublicKey._fromNativeHandle(publicKeyOutPtr.value));
-      final privateKey = PrivateKey._fromNativeHandle(privateKeyOutPtr.value);
+          IdentityKey(PublicKey._fromNativeHandle(pair.first.raw));
+      final privateKey = PrivateKey._fromNativeHandle(pair.second.raw);
 
       return IdentityKeyPair(publicKey, privateKey);
     } finally {
-      malloc.free(bytesPtr);
-      malloc.free(publicKeyOutPtr);
-      malloc.free(privateKeyOutPtr);
+      if (borrowedBuffer.ref.base != ffi.nullptr) {
+        malloc.free(borrowedBuffer.ref.base);
+      }
+      malloc.free(borrowedBuffer);
+      malloc.free(outputPtr);
     }
   }
 

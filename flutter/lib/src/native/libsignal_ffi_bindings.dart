@@ -39,6 +39,22 @@ final class SignalOwnedBuffer extends ffi.Struct {
   external int length;
 }
 
+/// MutPointer wrapper for PublicKey
+final class SignalMutPointerPublicKey extends ffi.Struct {
+  external ffi.Pointer<SignalPublicKey> raw;
+}
+
+/// MutPointer wrapper for PrivateKey
+final class SignalMutPointerPrivateKey extends ffi.Struct {
+  external ffi.Pointer<SignalPrivateKey> raw;
+}
+
+/// Pair output for identitykeypair_deserialize
+final class SignalPairOfMutPointerPublicKeyMutPointerPrivateKey extends ffi.Struct {
+  external SignalMutPointerPublicKey first;
+  external SignalMutPointerPrivateKey second;
+}
+
 // ===== FFI Function Signatures =====
 
 /// Type definitions for FFI functions
@@ -217,23 +233,13 @@ typedef SignalIdentityKeyPairSerialize = SignalFfiErrorPtr Function(
 );
 
 typedef signal_identitykeypair_deserialize_native = SignalFfiErrorPtr Function(
-  ffi.Pointer<ffi.Pointer<SignalPublicKey>>,
-  ffi.Pointer<ffi.Pointer<SignalPrivateKey>>,
-  ffi.Pointer<ffi.Uint8>,
-  ffi.Size,
+  ffi.Pointer<SignalPairOfMutPointerPublicKeyMutPointerPrivateKey>,
+  SignalBorrowedBuffer,
 );
 
-// We need a struct for the output pair
-final class SignalKeyPairOutput extends ffi.Struct {
-  external ffi.Pointer<SignalPublicKey> publicKey;
-  external ffi.Pointer<SignalPrivateKey> privateKey;
-}
-
 typedef SignalIdentityKeyPairDeserialize = SignalFfiErrorPtr Function(
-  ffi.Pointer<ffi.Pointer<SignalPublicKey>>,
-  ffi.Pointer<ffi.Pointer<SignalPrivateKey>>,
-  ffi.Pointer<ffi.Uint8>,
-  int,
+  ffi.Pointer<SignalPairOfMutPointerPublicKeyMutPointerPrivateKey>,
+  SignalBorrowedBuffer,
 );
 
 /// Main FFI bindings class

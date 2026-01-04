@@ -1,7 +1,5 @@
-import 'dart:ffi' as ffi;
 import 'dart:math';
 import 'dart:typed_data';
-import 'package:ffi/ffi.dart';
 
 import 'error.dart';
 import 'native/libsignal_ffi.dart';
