@@ -43,8 +43,8 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# FFI generated files
-/lib/src/native/libsignal_ffi_bindings.dart
+# FFI bindings (手动创建，不忽略)
+# /lib/src/native/libsignal_ffi_bindings.dart (如果使用 ffigen 自动生成，取消注释此行)
 
 # Native binaries
 /bin/

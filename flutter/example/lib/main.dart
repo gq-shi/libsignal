@@ -78,6 +78,7 @@ class _MyHomePageState extends State<MyHomePage> {
       setState(() {
         _lastOperation = 'Created protocol address: $address';
       });
+      address.dispose();
     } catch (e) {
       setState(() {
         _lastOperation = 'Error creating address: $e';
@@ -87,14 +88,73 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _createIdentityKey() {
     try {
-      final bytes = List.generate(32, (i) => i);
-      final key = IdentityKey.fromList(bytes);
+      final keyPair = IdentityKeyPair.generate();
+      final hex = keyPair.publicKey.toHexString();
       setState(() {
-        _lastOperation = 'Created identity key: ${key.toHexString().substring(0, 32)}...';
+        _lastOperation = 'Generated identity key pair:\n'
+            'Public key: ${hex.substring(0, 32)}...\n'
+            'Key size: ${keyPair.publicKey.bytes.length} bytes';
       });
+      keyPair.dispose();
     } catch (e) {
       setState(() {
-        _lastOperation = 'Error creating identity key: $e';
+        _lastOperation = 'Error generating identity key: $e';
+      });
+    }
+  }
+
+  void _testSignAndVerify() {
+    try {
+      final privateKey = PrivateKey.generate();
+      final publicKey = privateKey.getPublicKey();
+      final message = 'Hello, Signal!'.codeUnits;
+
+      final signature = privateKey.sign(message);
+      final isValid = publicKey.verify(message, signature);
+
+      setState(() {
+        _lastOperation = 'Signature test:\n'
+            'Message: "Hello, Signal!"\n'
+            'Signature size: ${signature.length} bytes\n'
+            'Verification: ${isValid ? "✓ Valid" : "✗ Invalid"}';
+      });
+
+      privateKey.dispose();
+      publicKey.dispose();
+    } catch (e) {
+      setState(() {
+        _lastOperation = 'Error in signature test: $e';
+      });
+    }
+  }
+
+  void _testKeyAgreement() {
+    try {
+      final alicePrivate = PrivateKey.generate();
+      final bobPrivate = PrivateKey.generate();
+      final alicePublic = alicePrivate.getPublicKey();
+      final bobPublic = bobPrivate.getPublicKey();
+
+      final aliceShared = alicePrivate.agree(bobPublic);
+      final bobShared = bobPrivate.agree(alicePublic);
+
+      final matches = aliceShared.length == bobShared.length &&
+          aliceShared.every((byte) => bobShared.contains(byte));
+
+      setState(() {
+        _lastOperation = 'ECDH Key Agreement:\n'
+            'Alice shared secret: ${aliceShared.length} bytes\n'
+            'Bob shared secret: ${bobShared.length} bytes\n'
+            'Secrets match: ${matches ? "✓ Yes" : "✗ No"}';
+      });
+
+      alicePrivate.dispose();
+      bobPrivate.dispose();
+      alicePublic.dispose();
+      bobPublic.dispose();
+    } catch (e) {
+      setState(() {
+        _lastOperation = 'Error in key agreement test: $e';
       });
     }
   }
@@ -166,7 +226,19 @@ class _MyHomePageState extends State<MyHomePage> {
             ElevatedButton.icon(
               onPressed: _createIdentityKey,
               icon: const Icon(Icons.key),
-              label: const Text('Create Identity Key'),
+              label: const Text('Generate Identity Key'),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              onPressed: _testSignAndVerify,
+              icon: const Icon(Icons.verified),
+              label: const Text('Test Sign & Verify'),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              onPressed: _testKeyAgreement,
+              icon: const Icon(Icons.handshake),
+              label: const Text('Test Key Agreement (ECDH)'),
             ),
           ],
         ),

@@ -1,34 +1,112 @@
+import 'dart:ffi' as ffi;
 import 'dart:typed_data';
+import 'package:ffi/ffi.dart';
+
 import 'error.dart';
+import 'native/ffi_bridge.dart';
+import 'native/libsignal_ffi_bindings.dart';
 
-/// Represents a public or private identity key
-class IdentityKey {
-  /// The raw key bytes
-  final Uint8List bytes;
+/// Represents a public key
+class PublicKey {
+  ffi.Pointer<SignalPublicKey>? _nativeHandle;
+  Uint8List? _cachedBytes;
 
-  /// Creates an IdentityKey from raw bytes
-  IdentityKey(this.bytes) {
-    if (bytes.isEmpty) {
-      throw InvalidKeyException('Identity key cannot be empty');
+  /// Creates a PublicKey from an existing native handle (internal use)
+  PublicKey._fromNativeHandle(this._nativeHandle) {
+    if (_nativeHandle == null || _nativeHandle == ffi.nullptr) {
+      throw InvalidKeyException('Invalid native handle');
     }
   }
 
-  /// Creates an IdentityKey from a list of bytes
-  factory IdentityKey.fromList(List<int> bytes) {
-    return IdentityKey(Uint8List.fromList(bytes));
+  /// Deserializes a PublicKey from bytes
+  factory PublicKey.deserialize(Uint8List bytes) {
+    if (bytes.isEmpty) {
+      throw InvalidKeyException('Public key bytes cannot be empty');
+    }
+
+    final outputPtr = malloc<ffi.Pointer<SignalPublicKey>>();
+    final bytesPtr = malloc<ffi.Uint8>(bytes.length);
+
+    try {
+      bytesPtr.asTypedList(bytes.length).setAll(0, bytes);
+      final error =
+          Ffi.instance.publicKeyDeserialize(outputPtr, bytesPtr, bytes.length);
+      checkError(error);
+      return PublicKey._fromNativeHandle(outputPtr.value);
+    } finally {
+      malloc.free(bytesPtr);
+      malloc.free(outputPtr);
+    }
   }
 
-  /// Returns the key as a hex string
-  String toHexString() {
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  /// Serializes the public key to bytes
+  Uint8List serialize() {
+    if (_cachedBytes != null) {
+      return _cachedBytes!;
+    }
+
+    final bufferPtr = malloc<SignalOwnedBuffer>();
+    try {
+      final error = Ffi.instance.publicKeySerialize(bufferPtr, nativeHandle);
+      checkError(error);
+
+      final buffer = bufferPtr.ref;
+      final bytes = buffer.base.asTypedList(buffer.length);
+      _cachedBytes = Uint8List.fromList(bytes);
+
+      return _cachedBytes!;
+    } finally {
+      freeOwnedBuffer(bufferPtr);
+      malloc.free(bufferPtr);
+    }
+  }
+
+  /// Verifies a signature over a message
+  bool verify(Uint8List message, Uint8List signature) {
+    final messagePtr = malloc<ffi.Uint8>(message.length);
+    final sigPtr = malloc<ffi.Uint8>(signature.length);
+
+    try {
+      messagePtr.asTypedList(message.length).setAll(0, message);
+      sigPtr.asTypedList(signature.length).setAll(0, signature);
+
+      final result = Ffi.instance.publicKeyVerify(
+        nativeHandle,
+        messagePtr,
+        message.length,
+        sigPtr,
+        signature.length,
+      );
+
+      return result != 0;
+    } finally {
+      malloc.free(messagePtr);
+      malloc.free(sigPtr);
+    }
+  }
+
+  /// Gets the native handle (internal use)
+  ffi.Pointer<SignalPublicKey> get nativeHandle {
+    if (_nativeHandle == null || _nativeHandle == ffi.nullptr) {
+      throw SignalException('PublicKey has been disposed');
+    }
+    return _nativeHandle!;
+  }
+
+  /// Disposes the native resources
+  void dispose() {
+    if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
+      Ffi.instance.publicKeyDestroy(_nativeHandle!);
+      _nativeHandle = null;
+    }
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is IdentityKey &&
+      other is PublicKey &&
           runtimeType == other.runtimeType &&
-          _bytesEqual(bytes, other.bytes);
+          _bytesEqual(serialize(), other.serialize());
 
   bool _bytesEqual(Uint8List a, Uint8List b) {
     if (a.length != b.length) return false;
@@ -39,10 +117,192 @@ class IdentityKey {
   }
 
   @override
-  int get hashCode => bytes.fold(0, (h, b) => h ^ b);
+  int get hashCode => serialize().fold(0, (h, b) => h ^ b);
+}
+
+/// Represents a private key
+class PrivateKey {
+  ffi.Pointer<SignalPrivateKey>? _nativeHandle;
+
+  /// Creates a PrivateKey from an existing native handle (internal use)
+  PrivateKey._fromNativeHandle(this._nativeHandle) {
+    if (_nativeHandle == null || _nativeHandle == ffi.nullptr) {
+      throw InvalidKeyException('Invalid native handle');
+    }
+  }
+
+  /// Generates a new random private key
+  factory PrivateKey.generate() {
+    final outputPtr = malloc<ffi.Pointer<SignalPrivateKey>>();
+
+    try {
+      final error = Ffi.instance.privateKeyGenerate(outputPtr);
+      checkError(error);
+      return PrivateKey._fromNativeHandle(outputPtr.value);
+    } finally {
+      malloc.free(outputPtr);
+    }
+  }
+
+  /// Deserializes a PrivateKey from bytes
+  factory PrivateKey.deserialize(Uint8List bytes) {
+    if (bytes.isEmpty) {
+      throw InvalidKeyException('Private key bytes cannot be empty');
+    }
+
+    final outputPtr = malloc<ffi.Pointer<SignalPrivateKey>>();
+    final bytesPtr = malloc<ffi.Uint8>(bytes.length);
+
+    try {
+      bytesPtr.asTypedList(bytes.length).setAll(0, bytes);
+      final error =
+          Ffi.instance.privateKeyDeserialize(outputPtr, bytesPtr, bytes.length);
+      checkError(error);
+      return PrivateKey._fromNativeHandle(outputPtr.value);
+    } finally {
+      malloc.free(bytesPtr);
+      malloc.free(outputPtr);
+    }
+  }
+
+  /// Serializes the private key to bytes
+  Uint8List serialize() {
+    final bufferPtr = malloc<SignalOwnedBuffer>();
+    try {
+      final error = Ffi.instance.privateKeySerialize(bufferPtr, nativeHandle);
+      checkError(error);
+
+      final buffer = bufferPtr.ref;
+      final bytes = buffer.base.asTypedList(buffer.length);
+      return Uint8List.fromList(bytes);
+    } finally {
+      freeOwnedBuffer(bufferPtr);
+      malloc.free(bufferPtr);
+    }
+  }
+
+  /// Gets the corresponding public key
+  PublicKey getPublicKey() {
+    final outputPtr = malloc<ffi.Pointer<SignalPublicKey>>();
+
+    try {
+      final error =
+          Ffi.instance.privateKeyGetPublicKey(outputPtr, nativeHandle);
+      checkError(error);
+      return PublicKey._fromNativeHandle(outputPtr.value);
+    } finally {
+      malloc.free(outputPtr);
+    }
+  }
+
+  /// Signs a message
+  Uint8List sign(Uint8List message) {
+    final messagePtr = malloc<ffi.Uint8>(message.length);
+    final bufferPtr = malloc<SignalOwnedBuffer>();
+
+    try {
+      messagePtr.asTypedList(message.length).setAll(0, message);
+      final error = Ffi.instance.privateKeySign(
+        bufferPtr,
+        nativeHandle,
+        messagePtr,
+        message.length,
+      );
+      checkError(error);
+
+      final buffer = bufferPtr.ref;
+      final signature = buffer.base.asTypedList(buffer.length);
+      return Uint8List.fromList(signature);
+    } finally {
+      malloc.free(messagePtr);
+      freeOwnedBuffer(bufferPtr);
+      malloc.free(bufferPtr);
+    }
+  }
+
+  /// Computes a shared secret with another public key (ECDH)
+  Uint8List agree(PublicKey publicKey) {
+    final bufferPtr = malloc<SignalOwnedBuffer>();
+
+    try {
+      final error = Ffi.instance.privateKeyAgree(
+        bufferPtr,
+        nativeHandle,
+        publicKey.nativeHandle,
+      );
+      checkError(error);
+
+      final buffer = bufferPtr.ref;
+      final secret = buffer.base.asTypedList(buffer.length);
+      return Uint8List.fromList(secret);
+    } finally {
+      freeOwnedBuffer(bufferPtr);
+      malloc.free(bufferPtr);
+    }
+  }
+
+  /// Gets the native handle (internal use)
+  ffi.Pointer<SignalPrivateKey> get nativeHandle {
+    if (_nativeHandle == null || _nativeHandle == ffi.nullptr) {
+      throw SignalException('PrivateKey has been disposed');
+    }
+    return _nativeHandle!;
+  }
+
+  /// Disposes the native resources
+  void dispose() {
+    if (_nativeHandle != null && _nativeHandle != ffi.nullptr) {
+      Ffi.instance.privateKeyDestroy(_nativeHandle!);
+      _nativeHandle = null;
+    }
+  }
+}
+
+/// Represents a public identity key
+class IdentityKey {
+  final PublicKey publicKey;
+
+  /// Creates an IdentityKey from a PublicKey
+  IdentityKey(this.publicKey);
+
+  /// Creates an IdentityKey from raw bytes
+  factory IdentityKey.fromBytes(Uint8List bytes) {
+    return IdentityKey(PublicKey.deserialize(bytes));
+  }
+
+  /// The raw key bytes
+  Uint8List get bytes => publicKey.serialize();
+
+  /// Returns the key as a hex string
+  String toHexString() {
+    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  /// Verifies a signature
+  bool verify(Uint8List message, Uint8List signature) {
+    return publicKey.verify(message, signature);
+  }
+
+  /// Disposes the native resources
+  void dispose() {
+    publicKey.dispose();
+  }
 
   @override
-  String toString() => 'IdentityKey(${toHexString().substring(0, 16)}...)';
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is IdentityKey &&
+          runtimeType == other.runtimeType &&
+          publicKey == other.publicKey;
+
+  @override
+  int get hashCode => publicKey.hashCode;
+
+  @override
+  String toString() {
+    final hex = toHexString();
+    return 'IdentityKey(${hex.length > 16 ? hex.substring(0, 16) : hex}...)';
+  }
 }
 
 /// Represents an identity key pair (public and private keys)
@@ -50,9 +310,71 @@ class IdentityKeyPair {
   /// The public identity key
   final IdentityKey publicKey;
 
-  /// The private key bytes
-  final Uint8List privateKey;
+  /// The private key
+  final PrivateKey privateKey;
 
   /// Creates a new IdentityKeyPair
   IdentityKeyPair(this.publicKey, this.privateKey);
+
+  /// Generates a new random identity key pair
+  factory IdentityKeyPair.generate() {
+    final privateKey = PrivateKey.generate();
+    final publicKey = privateKey.getPublicKey();
+    return IdentityKeyPair(IdentityKey(publicKey), privateKey);
+  }
+
+  /// Serializes the identity key pair
+  Uint8List serialize() {
+    final bufferPtr = malloc<SignalOwnedBuffer>();
+
+    try {
+      final error = Ffi.instance.identityKeyPairSerialize(
+        bufferPtr,
+        publicKey.publicKey.nativeHandle,
+        privateKey.nativeHandle,
+      );
+      checkError(error);
+
+      final buffer = bufferPtr.ref;
+      final bytes = buffer.base.asTypedList(buffer.length);
+      return Uint8List.fromList(bytes);
+    } finally {
+      freeOwnedBuffer(bufferPtr);
+      malloc.free(bufferPtr);
+    }
+  }
+
+  /// Deserializes an identity key pair from bytes
+  factory IdentityKeyPair.deserialize(Uint8List bytes) {
+    final publicKeyOutPtr = malloc<ffi.Pointer<SignalPublicKey>>();
+    final privateKeyOutPtr = malloc<ffi.Pointer<SignalPrivateKey>>();
+    final bytesPtr = malloc<ffi.Uint8>(bytes.length);
+
+    try {
+      bytesPtr.asTypedList(bytes.length).setAll(0, bytes);
+      final error = Ffi.instance.identityKeyPairDeserialize(
+        publicKeyOutPtr,
+        privateKeyOutPtr,
+        bytesPtr,
+        bytes.length,
+      );
+      checkError(error);
+
+      final publicKey =
+          IdentityKey(PublicKey._fromNativeHandle(publicKeyOutPtr.value));
+      final privateKey = PrivateKey._fromNativeHandle(privateKeyOutPtr.value);
+
+      return IdentityKeyPair(publicKey, privateKey);
+    } finally {
+      malloc.free(bytesPtr);
+      malloc.free(publicKeyOutPtr);
+      malloc.free(privateKeyOutPtr);
+    }
+  }
+
+  /// Disposes the native resources
+  void dispose() {
+    publicKey.dispose();
+    privateKey.dispose();
+  }
 }

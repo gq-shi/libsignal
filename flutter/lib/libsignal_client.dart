@@ -5,5 +5,5 @@ library libsignal_client;
 
 export 'src/signal_client.dart';
 export 'src/protocol_address.dart';
-export 'src/identity_key.dart';
+export 'src/identity_key.dart' show IdentityKey, IdentityKeyPair, PublicKey, PrivateKey;
 export 'src/error.dart';
