@@ -343,13 +343,32 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<IdentityKeyStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Implement conversions and call store.saveIdentity()
+      // Convert address
+      final address = ProtocolAddress.fromFfiPointer(addressPtr.raw);
+      
+      // Convert identity key - clone it first for safety
+      final clonedKeyPtr = calloc<SignalMutPointerPublicKey>();
+      final cloneError = Ffi.instance.signal_publickey_clone(
+        clonedKeyPtr,
+        identityKeyPtr,
+      );
+      if (cloneError != ffi.nullptr) {
+        calloc.free(clonedKeyPtr);
+        return _errorCode;
+      }
+      final publicKey = PublicKey.fromPointer(clonedKeyPtr.ref.raw);
+      calloc.free(clonedKeyPtr);
+      
+      final identityKey = IdentityKey(publicKey);
+      
+      // Save identity synchronously
+      store.saveIdentity(address, identityKey);
       
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 
@@ -360,15 +379,40 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<IdentityKeyStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Implement conversions and call store.getIdentity()
-      // If no identity found, set keyPtr.ref.raw = ffi.nullptr
+      // Convert address
+      final address = ProtocolAddress.fromFfiPointer(addressPtr.raw);
       
-      keyPtr.ref.raw = ffi.nullptr;
+      // Get identity key synchronously
+      final identityKey = store.getIdentity(address);
+      
+      if (identityKey == null) {
+        keyPtr.ref.raw = ffi.nullptr;
+        return 0;
+      }
+      
+      // Clone the identity key for C code
+      final clonedKeyPtr = calloc<SignalMutPointerPublicKey>();
+      final wrapper = calloc<SignalConstPointerPublicKey>();
+      wrapper.ref.raw = identityKey.publicKey.pointer;
+      
+      final cloneError = Ffi.instance.signal_publickey_clone(
+        clonedKeyPtr,
+        wrapper.ref,
+      );
+      calloc.free(wrapper);
+      
+      if (cloneError != ffi.nullptr) {
+        calloc.free(clonedKeyPtr);
+        return _errorCode;
+      }
+      
+      keyPtr.ref.raw = clonedKeyPtr.ref.raw;
+      calloc.free(clonedKeyPtr);
       return 0;
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 
@@ -380,13 +424,35 @@ class StoreBridge {
   ) {
     try {
       final store = _StoreHolder.get<IdentityKeyStore>(storeCtx);
-      if (store == null) return -1;
+      if (store == null) return _errorCode;
 
-      // TODO: Implement conversions and call store.isTrustedIdentity()
+      // Convert address
+      final address = ProtocolAddress.fromFfiPointer(addressPtr.raw);
       
-      return 1; // Return 1 for trusted, 0 for not trusted
+      // Convert identity key
+      final clonedKeyPtr = calloc<SignalMutPointerPublicKey>();
+      final cloneError = Ffi.instance.signal_publickey_clone(
+        clonedKeyPtr,
+        identityKeyPtr,
+      );
+      if (cloneError != ffi.nullptr) {
+        calloc.free(clonedKeyPtr);
+        return _errorCode;
+      }
+      final publicKey = PublicKey.fromPointer(clonedKeyPtr.ref.raw);
+      calloc.free(clonedKeyPtr);
+      
+      final identityKey = IdentityKey(publicKey);
+      
+      // Convert direction (0 = sending, 1 = receiving)
+      final dir = direction == 0 ? Direction.sending : Direction.receiving;
+      
+      // Check if trusted
+      final isTrusted = store.isTrustedIdentity(identityKey, address, dir);
+      
+      return isTrusted ? 1 : 0; // Return 1 for trusted, 0 for not trusted
     } catch (e) {
-      return -1;
+      return _errorCode;
     }
   }
 

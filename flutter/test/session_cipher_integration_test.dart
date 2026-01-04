@@ -184,26 +184,31 @@ void main() {
         kyberPreKeyStore: bobStores.kyberPreKeyStore,
       );
 
-      // Send 10 messages
-      for (int i = 0; i < 10; i++) {
+      // Send first message - PreKey
+      final plaintext0 = 'Message 0';
+      final ciphertext0 = await aliceCipher.encrypt(Uint8List.fromList(utf8.encode(plaintext0)));
+      expect(ciphertext0, isA<PreKeySignalMessage>());
+      final decrypted0 = await bobCipher.decryptPreKey(ciphertext0);
+      expect(utf8.decode(decrypted0), equals(plaintext0));
+
+      // Bob replies to establish bidirectional session
+      final bobReply = await bobCipher.encrypt(Uint8List.fromList(utf8.encode('Ack')));
+      expect(bobReply, isA<SignalMessage>());
+      await aliceCipher.decrypt(bobReply);
+
+      // Now send 9 more messages - all should be regular SignalMessage
+      for (int i = 1; i < 10; i++) {
         final plaintext = 'Message $i';
         final ciphertext = await aliceCipher.encrypt(Uint8List.fromList(utf8.encode(plaintext)));
         
-        // First message should be PreKey, rest should be regular
-        Uint8List decryptedBytes;
-        if (i == 0) {
-          expect(ciphertext, isA<PreKeySignalMessage>());
-          decryptedBytes = await bobCipher.decryptPreKey(ciphertext);
-        } else {
-          expect(ciphertext, isA<SignalMessage>());
-          decryptedBytes = await bobCipher.decrypt(ciphertext);
-        }
+        expect(ciphertext, isA<SignalMessage>());
+        final decryptedBytes = await bobCipher.decrypt(ciphertext);
         
         final decrypted = utf8.decode(decryptedBytes);
         expect(decrypted, equals(plaintext));
       }
 
-      // Verify Bob can reply
+      // Verify Bob can still reply
       final reply = await bobCipher.encrypt(Uint8List.fromList(utf8.encode('Got all messages!')));
       final decryptedReply = utf8.decode(await aliceCipher.decrypt(reply));
       expect(decryptedReply, equals('Got all messages!'));
@@ -249,7 +254,7 @@ void main() {
       final ciphertext1 = await aliceCipher1.encrypt(Uint8List.fromList(utf8.encode('First message')));
       expect(ciphertext1, isA<PreKeySignalMessage>());
 
-      // Bob decrypts
+      // Bob decrypts and replies
       final bobCipher = SessionCipher(
         remoteAddress: aliceAddress,
         sessionStore: bobStores.sessionStore,
@@ -259,6 +264,12 @@ void main() {
         kyberPreKeyStore: bobStores.kyberPreKeyStore,
       );
       await bobCipher.decryptPreKey(ciphertext1);
+
+      // Bob replies to establish bidirectional session
+      final bobReply = await bobCipher.encrypt(Uint8List.fromList(utf8.encode('Reply')));
+      
+      // Alice decrypts Bob's reply (this clears her unacknowledged pre-key items)
+      await aliceCipher1.decrypt(bobReply);
 
       // Create new cipher instance - should reuse session from store
       final aliceCipher2 = SessionCipher(
