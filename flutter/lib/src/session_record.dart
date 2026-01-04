@@ -1,0 +1,154 @@
+// Copyright 2024 Signal Messenger, LLC.
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import 'dart:ffi' as ffi;
+import 'dart:typed_data';
+import 'package:ffi/ffi.dart';
+
+import 'native/libsignal_ffi_bindings.dart';
+import 'native/ffi_bridge.dart';
+import 'error.dart';
+import 'identity_key.dart';
+
+/// Represents a Signal Protocol session record.
+/// 
+/// A session record contains the state necessary for encrypting and decrypting
+/// messages with a particular contact device. It includes the current session
+/// state as well as archived states from previous sessions.
+class SessionRecord {
+  final ffi.Pointer<SignalSessionRecord> _ptr;
+
+  SessionRecord._(this._ptr);
+
+  /// Deserializes a session record from bytes.
+  /// 
+  /// Throws [SignalException] if deserialization fails.
+  factory SessionRecord.deserialize(Uint8List bytes) {
+    return using((Arena arena) {
+      final resultPtr = arena<ffi.Pointer<SignalSessionRecord>>();
+      final buffer = arena<SignalBorrowedBuffer>();
+      buffer.ref.base = arena<ffi.Uint8>(bytes.length);
+      buffer.ref.base.asTypedList(bytes.length).setAll(0, bytes);
+      buffer.ref.length = bytes.length;
+
+      final error = Ffi.instance.sessionRecordDeserialize(
+        resultPtr,
+        buffer.ref,
+      );
+
+      checkError(error);
+
+      return SessionRecord._(resultPtr.value);
+    });
+  }
+
+  /// Serializes this session record to bytes.
+  /// 
+  /// Throws [SignalException] if serialization fails.
+  Uint8List serialize() {
+    return using((Arena arena) {
+      final buffer = arena<SignalOwnedBuffer>();
+      
+      final error = Ffi.instance.sessionRecordSerialize(
+        buffer,
+        _ptr,
+      );
+
+      checkError(error);
+
+      try {
+        final result = Uint8List.fromList(
+          buffer.ref.base.asTypedList(buffer.ref.length)
+        );
+        return result;
+      } finally {
+        // Free the buffer allocated by Rust
+        freeOwnedBuffer(buffer);
+      }
+    });
+  }
+
+  /// Checks if this session has a usable sender chain.
+  /// 
+  /// [now] - Current timestamp in milliseconds.
+  /// 
+  /// Returns true if the session has a usable sender chain.
+  /// Throws [SignalException] on error.
+  bool hasUsableSenderChain(int now) {
+    return using((Arena arena) {
+      final resultPtr = arena<ffi.Bool>();
+      
+      final error = Ffi.instance.sessionRecordHasUsableSenderChain(
+        resultPtr,
+        _ptr,
+        now,
+      );
+
+      checkError(error);
+
+      return resultPtr.value;
+    });
+  }
+
+  /// Archives the current session state.
+  /// 
+  /// This moves the current session state to archived sessions and
+  /// prepares for a new session to be established.
+  /// 
+  /// Throws [SignalException] on error.
+  void archiveCurrentState() {
+    final error = Ffi.instance.sessionRecordArchiveCurrentState(_ptr);
+    checkError(error);
+  }
+
+  /// Gets the remote registration ID from this session.
+  /// 
+  /// Returns the remote registration ID.
+  /// Throws [SignalException] on error.
+  int getRemoteRegistrationId() {
+    return using((Arena arena) {
+      final resultPtr = arena<ffi.Uint32>();
+      
+      final error = Ffi.instance.sessionRecordGetRemoteRegistrationId(
+        resultPtr,
+        _ptr,
+      );
+
+      checkError(error);
+
+      return resultPtr.value;
+    });
+  }
+
+  /// Checks if the current ratchet key matches the given public key.
+  /// 
+  /// [key] - The public key to check against.
+  /// 
+  /// Returns true if the ratchet key matches.
+  /// Throws [SignalException] on error.
+  bool currentRatchetKeyMatches(PublicKey key) {
+    return using((Arena arena) {
+      final resultPtr = arena<ffi.Bool>();
+      
+      final error = Ffi.instance.sessionRecordCurrentRatchetKeyMatches(
+        resultPtr,
+        _ptr,
+        key.pointer,
+      );
+
+      checkError(error);
+
+      return resultPtr.value;
+    });
+  }
+
+  /// Gets the internal pointer to the session record.
+  /// 
+  /// This is used internally for FFI calls.
+  ffi.Pointer<SignalSessionRecord> get pointer => _ptr;
+
+  /// Frees the native resources associated with this session record.
+  void dispose() {
+    Ffi.instance.sessionRecordDestroy(_ptr);
+  }
+}
