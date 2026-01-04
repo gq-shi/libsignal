@@ -57,40 +57,60 @@ class PreKeyBundle {
     required Uint8List kyberPreKeySignature,
   }) {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalPreKeyBundle>>();
+      final resultPtr = calloc<SignalMutPointerPreKeyBundle>();
       
       // Prepare signed pre-key signature buffer
       final signedBuffer = arena<SignalBorrowedBuffer>();
-      signedBuffer.ref.base = arena<ffi.Uint8>(signedPreKeySignature.length);
+      signedBuffer.ref.base = arena<ffi.Uint8>(signedPreKeySignature.length).cast<ffi.UnsignedChar>();
       signedBuffer.ref.base.cast<ffi.Uint8>().asTypedList(signedPreKeySignature.length)
           .setAll(0, signedPreKeySignature);
       signedBuffer.ref.length = signedPreKeySignature.length;
       
       // Prepare Kyber pre-key signature buffer
       final kyberBuffer = arena<SignalBorrowedBuffer>();
-      kyberBuffer.ref.base = arena<ffi.Uint8>(kyberPreKeySignature.length);
+      kyberBuffer.ref.base = arena<ffi.Uint8>(kyberPreKeySignature.length).cast<ffi.UnsignedChar>();
       kyberBuffer.ref.base.cast<ffi.Uint8>().asTypedList(kyberPreKeySignature.length)
           .setAll(0, kyberPreKeySignature);
       kyberBuffer.ref.length = kyberPreKeySignature.length;
+      
+      // Create wrappers for all key pointers
+      final preKeyWrapper = calloc<SignalConstPointerPublicKey>();
+      if (preKey != null) {
+        preKeyWrapper.ref.raw = preKey.pointer;
+      } else {
+        preKeyWrapper.ref.raw = ffi.nullptr;
+      }
+      final signedPreKeyWrapper = calloc<SignalConstPointerPublicKey>();
+      signedPreKeyWrapper.ref.raw = signedPreKey.pointer;
+      final identityKeyWrapper = calloc<SignalConstPointerPublicKey>();
+      identityKeyWrapper.ref.raw = identityKey.pointer;
+      final kyberPreKeyWrapper = calloc<SignalConstPointerKyberPublicKey>();
+      kyberPreKeyWrapper.ref.raw = kyberPreKey;
       
       final error = Ffi.instance.signal_pre_key_bundle_new(
         resultPtr,
         registrationId,
         deviceId,
         preKeyId ?? 0,
-        preKey?.pointer ?? ffi.nullptr,
+        preKeyWrapper.ref,
         signedPreKeyId,
-        signedPreKey.pointer,
+        signedPreKeyWrapper.ref,
         signedBuffer.ref,
-        identityKey.pointer,
+        identityKeyWrapper.ref,
         kyberPreKeyId,
-        kyberPreKey,
+        kyberPreKeyWrapper.ref,
         kyberBuffer.ref,
       );
 
       checkError(error);
 
-      return PreKeyBundle._(resultPtr.value);
+      final result = PreKeyBundle._(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      calloc.free(preKeyWrapper);
+      calloc.free(signedPreKeyWrapper);
+      calloc.free(identityKeyWrapper);
+      calloc.free(kyberPreKeyWrapper);
+      return result;
     });
   }
 
@@ -101,13 +121,16 @@ class PreKeyBundle {
   int getRegistrationId() {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
+      final wrapper = calloc<SignalConstPointerPreKeyBundle>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_bundle_get_registration_id(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
+      calloc.free(wrapper);
 
       return resultPtr.value;
     });
@@ -120,13 +143,16 @@ class PreKeyBundle {
   int getDeviceId() {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
+      final wrapper = calloc<SignalConstPointerPreKeyBundle>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_bundle_get_device_id(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
+      calloc.free(wrapper);
 
       return resultPtr.value;
     });
@@ -139,13 +165,16 @@ class PreKeyBundle {
   int getPreKeyId() {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
+      final wrapper = calloc<SignalConstPointerPreKeyBundle>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_bundle_get_pre_key_id(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
+      calloc.free(wrapper);
 
       return resultPtr.value;
     });
@@ -157,20 +186,27 @@ class PreKeyBundle {
   /// Throws [SignalException] on error.
   PublicKey? getPreKeyPublic() {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalPublicKey>>();
+      final resultPtr = calloc<SignalMutPointerPublicKey>();
+      final wrapper = calloc<SignalConstPointerPreKeyBundle>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_bundle_get_pre_key_public(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
 
-      if (resultPtr.value == ffi.nullptr) {
+      if (resultPtr.ref.raw == ffi.nullptr) {
+        calloc.free(resultPtr);
+        calloc.free(wrapper);
         return null;
       }
 
-      return PublicKey.fromPointer(resultPtr.value);
+      final result = PublicKey.fromPointer(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      calloc.free(wrapper);
+      return result;
     });
   }
 
@@ -181,13 +217,16 @@ class PreKeyBundle {
   int getSignedPreKeyId() {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
+      final wrapper = calloc<SignalConstPointerPreKeyBundle>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_bundle_get_signed_pre_key_id(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
+      calloc.free(wrapper);
 
       return resultPtr.value;
     });
@@ -199,16 +238,21 @@ class PreKeyBundle {
   /// Throws [SignalException] on error.
   PublicKey getSignedPreKeyPublic() {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalPublicKey>>();
+      final resultPtr = calloc<SignalMutPointerPublicKey>();
+      final wrapper = calloc<SignalConstPointerPreKeyBundle>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_bundle_get_signed_pre_key_public(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
 
-      return PublicKey.fromPointer(resultPtr.value);
+      final result = PublicKey.fromPointer(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      calloc.free(wrapper);
+      return result;
     });
   }
 
@@ -219,13 +263,16 @@ class PreKeyBundle {
   Uint8List getSignedPreKeySignature() {
     return using((Arena arena) {
       final buffer = arena<SignalOwnedBuffer>();
+      final wrapper = calloc<SignalConstPointerPreKeyBundle>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_bundle_get_signed_pre_key_signature(
         buffer,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
+      calloc.free(wrapper);
 
       try {
         final result = Uint8List.fromList(
@@ -245,16 +292,21 @@ class PreKeyBundle {
   /// Throws [SignalException] on error.
   PublicKey getIdentityKey() {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalPublicKey>>();
+      final resultPtr = calloc<SignalMutPointerPublicKey>();
+      final wrapper = calloc<SignalConstPointerPreKeyBundle>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_bundle_get_identity_key(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
 
-      return PublicKey.fromPointer(resultPtr.value);
+      final result = PublicKey.fromPointer(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      calloc.free(wrapper);
+      return result;
     });
   }
 
@@ -265,6 +317,9 @@ class PreKeyBundle {
 
   /// Frees the native resources associated with this pre-key bundle.
   void dispose() {
-    Ffi.instance.signal_pre_key_bundle_destroy(_ptr);
+    final wrapper = calloc<SignalMutPointerPreKeyBundle>();
+    wrapper.ref.raw = _ptr;
+    Ffi.instance.signal_pre_key_bundle_destroy(wrapper.ref);
+    calloc.free(wrapper);
   }
 }

@@ -25,9 +25,9 @@ class SessionRecord {
   /// Throws [SignalException] if deserialization fails.
   factory SessionRecord.deserialize(Uint8List bytes) {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalSessionRecord>>();
+      final resultPtr = calloc<SignalMutPointerSessionRecord>();
       final buffer = arena<SignalBorrowedBuffer>();
-      buffer.ref.base = arena<ffi.Uint8>(bytes.length);
+      buffer.ref.base = arena<ffi.Uint8>(bytes.length).cast<ffi.UnsignedChar>();
       buffer.ref.base.cast<ffi.Uint8>().asTypedList(bytes.length).setAll(0, bytes);
       buffer.ref.length = bytes.length;
 
@@ -38,7 +38,9 @@ class SessionRecord {
 
       checkError(error);
 
-      return SessionRecord._(resultPtr.value);
+      final result = SessionRecord._(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      return result;
     });
   }
 
@@ -48,14 +50,15 @@ class SessionRecord {
   Uint8List serialize() {
     return using((Arena arena) {
       final buffer = arena<SignalOwnedBuffer>();
+      final wrapper = calloc<SignalConstPointerSessionRecord>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_session_record_serialize(
         buffer,
-        _ptr,
+        wrapper.ref,
       );
 
-      checkError(error);
-
+      checkError(error);      calloc.free(wrapper);
       try {
         final result = Uint8List.fromList(
           buffer.ref.base.cast<ffi.Uint8>().asTypedList(buffer.ref.length)
@@ -77,14 +80,17 @@ class SessionRecord {
   bool hasUsableSenderChain(int now) {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Bool>();
+      final wrapper = calloc<SignalConstPointerSessionRecord>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_session_record_has_usable_sender_chain(
         resultPtr,
-        _ptr,
+        wrapper.ref,
         now,
       );
 
       checkError(error);
+      calloc.free(wrapper);
 
       return resultPtr.value;
     });
@@ -97,8 +103,11 @@ class SessionRecord {
   /// 
   /// Throws [SignalException] on error.
   void archiveCurrentState() {
-    final error = Ffi.instance.signal_session_record_archive_current_state(_ptr);
+    final wrapper = calloc<SignalMutPointerSessionRecord>();
+    wrapper.ref.raw = _ptr;
+    final error = Ffi.instance.signal_session_record_archive_current_state(wrapper.ref);
     checkError(error);
+    calloc.free(wrapper);
   }
 
   /// Gets the remote registration ID from this session.
@@ -108,10 +117,12 @@ class SessionRecord {
   int getRemoteRegistrationId() {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
+      final wrapper = calloc<SignalConstPointerSessionRecord>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_session_record_get_remote_registration_id(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
@@ -129,11 +140,15 @@ class SessionRecord {
   bool currentRatchetKeyMatches(PublicKey key) {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Bool>();
+      final wrapper = calloc<SignalConstPointerSessionRecord>();
+      wrapper.ref.raw = _ptr;
+      final keyWrapper = calloc<SignalConstPointerPublicKey>();
+      keyWrapper.ref.raw = key.pointer;
       
       final error = Ffi.instance.signal_session_record_current_ratchet_key_matches(
         resultPtr,
-        _ptr,
-        key.pointer,
+        wrapper.ref,
+        keyWrapper.ref,
       );
 
       checkError(error);
@@ -149,6 +164,9 @@ class SessionRecord {
 
   /// Frees the native resources associated with this session record.
   void dispose() {
-    Ffi.instance.signal_session_record_destroy(_ptr);
+    final wrapper = calloc<SignalMutPointerSessionRecord>();
+    wrapper.ref.raw = _ptr;
+    Ffi.instance.signal_session_record_destroy(wrapper.ref);
+    calloc.free(wrapper);
   }
 }

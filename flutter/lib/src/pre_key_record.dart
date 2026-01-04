@@ -32,18 +32,26 @@ class PreKeyRecord {
     PrivateKey privateKey,
   ) {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalPreKeyRecord>>();
+      final resultPtr = calloc<SignalMutPointerPreKeyRecord>();
+      final publicWrapper = calloc<SignalConstPointerPublicKey>();
+      publicWrapper.ref.raw = publicKey.pointer;
+      final privateWrapper = calloc<SignalConstPointerPrivateKey>();
+      privateWrapper.ref.raw = privateKey.pointer;
       
       final error = Ffi.instance.signal_pre_key_record_new(
         resultPtr,
         id,
-        publicKey.pointer,
-        privateKey.pointer,
+        publicWrapper.ref,
+        privateWrapper.ref,
       );
 
       checkError(error);
 
-      return PreKeyRecord._(resultPtr.value);
+      final result = PreKeyRecord._(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      calloc.free(publicWrapper);
+      calloc.free(privateWrapper);
+      return result;
     });
   }
 
@@ -52,9 +60,9 @@ class PreKeyRecord {
   /// Throws [SignalException] if deserialization fails.
   factory PreKeyRecord.deserialize(Uint8List bytes) {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalPreKeyRecord>>();
+      final resultPtr = calloc<SignalMutPointerPreKeyRecord>();
       final buffer = arena<SignalBorrowedBuffer>();
-      buffer.ref.base = arena<ffi.Uint8>(bytes.length);
+      buffer.ref.base = arena<ffi.Uint8>(bytes.length).cast<ffi.UnsignedChar>();
       buffer.ref.base.cast<ffi.Uint8>().asTypedList(bytes.length).setAll(0, bytes);
       buffer.ref.length = bytes.length;
 
@@ -65,7 +73,9 @@ class PreKeyRecord {
 
       checkError(error);
 
-      return PreKeyRecord._(resultPtr.value);
+      final result = PreKeyRecord._(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      return result;
     });
   }
 
@@ -75,10 +85,12 @@ class PreKeyRecord {
   Uint8List serialize() {
     return using((Arena arena) {
       final buffer = arena<SignalOwnedBuffer>();
+      final wrapper = calloc<SignalConstPointerPreKeyRecord>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_record_serialize(
         buffer,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
@@ -102,13 +114,16 @@ class PreKeyRecord {
   int getId() {
     return using((Arena arena) {
       final resultPtr = arena<ffi.Uint32>();
+      final wrapper = calloc<SignalConstPointerPreKeyRecord>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_record_get_id(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
+      calloc.free(wrapper);
 
       return resultPtr.value;
     });
@@ -120,16 +135,20 @@ class PreKeyRecord {
   /// Throws [SignalException] on error.
   PublicKey getPublicKey() {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalPublicKey>>();
+      final resultPtr = calloc<SignalMutPointerPublicKey>();
+      final wrapper = calloc<SignalConstPointerPreKeyRecord>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_record_get_public_key(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
-
-      return PublicKey.fromPointer(resultPtr.value);
+      final result = PublicKey.fromPointer(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      calloc.free(wrapper);
+      return result;
     });
   }
 
@@ -139,16 +158,20 @@ class PreKeyRecord {
   /// Throws [SignalException] on error.
   PrivateKey getPrivateKey() {
     return using((Arena arena) {
-      final resultPtr = arena<ffi.Pointer<SignalPrivateKey>>();
+      final resultPtr = calloc<SignalMutPointerPrivateKey>();
+      final wrapper = calloc<SignalConstPointerPreKeyRecord>();
+      wrapper.ref.raw = _ptr;
       
       final error = Ffi.instance.signal_pre_key_record_get_private_key(
         resultPtr,
-        _ptr,
+        wrapper.ref,
       );
 
       checkError(error);
-
-      return PrivateKey.fromPointer(resultPtr.value);
+      final result = PrivateKey.fromPointer(resultPtr.ref.raw);
+      calloc.free(resultPtr);
+      calloc.free(wrapper);
+      return result;
     });
   }
 
@@ -159,6 +182,9 @@ class PreKeyRecord {
 
   /// Frees the native resources associated with this pre-key record.
   void dispose() {
-    Ffi.instance.signal_pre_key_record_destroy(_ptr);
+    final wrapper = calloc<SignalMutPointerPreKeyRecord>();
+    wrapper.ref.raw = _ptr;
+    Ffi.instance.signal_pre_key_record_destroy(wrapper.ref);
+    calloc.free(wrapper);
   }
 }
