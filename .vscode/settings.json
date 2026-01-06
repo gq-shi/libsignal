@@ -2,5 +2,6 @@
   "java.import.exclusions": [
     "**/java/**"
   ],
-  "java.project.sourcePaths": []
+  "java.project.sourcePaths": [],
+  "java.configuration.updateBuildConfiguration": "interactive"
 }

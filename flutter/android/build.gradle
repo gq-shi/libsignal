@@ -50,3 +50,62 @@ android {
 dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
 }
+
+// Task to build Rust library for Android
+task buildRustLibrary(type: Exec) {
+    description = 'Build libsignal-ffi for Android'
+    
+    // Check if any .so files are missing
+    def requiredLibs = [
+        'src/main/jniLibs/arm64-v8a/libsignal_ffi.so',
+        'src/main/jniLibs/armeabi-v7a/libsignal_ffi.so',
+        'src/main/jniLibs/x86/libsignal_ffi.so',
+        'src/main/jniLibs/x86_64/libsignal_ffi.so'
+    ]
+    
+    def needsBuild = requiredLibs.any { !file(it).exists() }
+    
+    enabled = needsBuild
+    
+    if (needsBuild) {
+        // Check for cargo
+        try {
+            exec {
+                commandLine 'cargo', '--version'
+                standardOutput = new ByteArrayOutputStream()
+                errorOutput = new ByteArrayOutputStream()
+            }
+        } catch (Exception e) {
+            throw new GradleException("cargo not found. Please install Rust from https://rustup.rs")
+        }
+        
+        // Check for ANDROID_NDK_HOME
+        def ndkHome = System.env.ANDROID_NDK_HOME ?: System.env.ANDROID_NDK_ROOT
+        if (!ndkHome) {
+            throw new GradleException("ANDROID_NDK_HOME or ANDROID_NDK_ROOT is not set. Please set it to your Android NDK installation path")
+        }
+        
+        // Add Android targets
+        doFirst {
+            println "Installing Android Rust targets..."
+            ['aarch64-linux-android', 'armv7-linux-androideabi', 'i686-linux-android', 'x86_64-linux-android'].each { target ->
+                exec {
+                    commandLine 'rustup', 'target', 'add', target
+                    ignoreExitValue = true
+                }
+            }
+            
+            println "Building libsignal-ffi for Android..."
+        }
+        
+        workingDir '../..'
+        commandLine 'bash', 'flutter/build_android.sh'
+    } else {
+        doFirst {
+            println "libsignal_ffi.so already exists for all architectures, skipping build"
+        }
+    }
+}
+
+// Make sure Rust library is built before Java compilation
+preBuild.dependsOn buildRustLibrary

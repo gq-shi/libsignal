@@ -12,6 +12,10 @@ cd "${SCRIPT_DIR}/.."
 
 echo "Building libsignal-ffi for iOS..."
 
+# Set minimum iOS version to avoid SDK mismatch
+export IPHONEOS_DEPLOYMENT_TARGET="12.0"
+export SDKROOT=$(xcrun --sdk iphoneos --show-sdk-path)
+
 # iOS targets
 IOS_TARGETS=(
     "aarch64-apple-ios"
@@ -21,6 +25,8 @@ IOS_TARGETS=(
 # Build for each target
 for target in "${IOS_TARGETS[@]}"; do
     echo "Building for $target..."
+    # Set target-specific flags to use correct SDK
+    RUSTFLAGS="-C link-arg=-isysroot -C link-arg=$SDKROOT -C link-arg=-mios-version-min=12.0" \
     cargo build --release -p libsignal-ffi --target "$target"
 done
 

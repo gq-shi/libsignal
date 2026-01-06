@@ -13,18 +13,10 @@ class LibSignalFfi {
 
     if (Platform.isAndroid) {
       _dylib = ffi.DynamicLibrary.open('libsignal_ffi.so');
-    } else if (Platform.isIOS) {
+    } else if (Platform.isIOS || Platform.isMacOS) {
+      // iOS and macOS use DynamicLibrary.process() because the library
+      // is linked via CocoaPods and loaded into the process space
       _dylib = ffi.DynamicLibrary.process();
-    } else if (Platform.isMacOS) {
-      // Try to load from the bin/macos directory first (for local development/testing)
-      final packageRoot = Directory.current.path;
-      final localPath = '$packageRoot/bin/macos/libsignal_ffi.dylib';
-      if (File(localPath).existsSync()) {
-        _dylib = ffi.DynamicLibrary.open(localPath);
-      } else {
-        // Fall back to system library search
-        _dylib = ffi.DynamicLibrary.open('libsignal_ffi.dylib');
-      }
     } else if (Platform.isLinux) {
       _dylib = ffi.DynamicLibrary.open('libsignal_ffi.so');
     } else if (Platform.isWindows) {

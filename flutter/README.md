@@ -32,12 +32,29 @@ dependencies:
 dependencies:
   libsignal_client:
     git:
-      url: https://github.com/your-username/libsignal.git
+      url: https://github.com/signalapp/libsignal.git
       path: flutter
-      ref: flutter-support
 ```
 
-### 2. 导入库
+### 2. 环境准备
+
+#### 所有平台
+安装 Rust 工具链：
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+#### Android 额外要求
+设置 Android NDK 环境变量：
+```bash
+export ANDROID_NDK_HOME=$HOME/Library/Android/sdk/ndk/25.1.8937393
+# 或
+export ANDROID_NDK_ROOT=$HOME/Library/Android/sdk/ndk/25.1.8937393
+```
+
+> **注意**：首次构建时，iOS/macOS/Android 会自动编译 Rust 原生库，这可能需要几分钟时间。后续构建会直接使用已编译的库。
+
+### 3. 导入库
 
 ```dart
 import 'package:libsignal_client/libsignal_client.dart';
@@ -45,7 +62,7 @@ import 'package:libsignal_client/libsignal_client.dart';
 
 **无需显式初始化**，库会自动加载 native 动态库。
 
-### 3. 基础使用示例
+### 4. 基础使用示例
 
 ```dart
 import 'package:libsignal_client/libsignal_client.dart';
@@ -71,16 +88,57 @@ Future<void> main() async {
     identityKeyStore: InMemoryIdentityKeyStore(
       identityKeyPair: aliceIdentity,
       localRegistrationId: 1,
-    ),
-  );
-  await sessionBuilder.processPreKeyBundle(bobBundle);
+   自动构建
 
-  // 5. 加密消息
-  final cipher = SessionCipher(/* ... */);
-  final message = Uint8List.fromList(utf8.encode('Hello!'));
-  final ciphertext = await cipher.encrypt(message);
-  
-  // 6. 解密消息
+### 工作原理
+
+本项目通过平台原生构建系统实现自动编译：
+
+- **iOS/macOS**: CocoaPods `prepare_command` 在首次 `pod install` 时自动构建
+- **Android**: Gradle `buildRustLibrary` 任务在首次编译前自动构建
+
+### 构建流程
+
+首次构建时会自动：
+1. ✅ 检测 Rust 工具链（cargo）
+2. ✅ 检测平台要求（iOS/macOS 自动，Android 需要 NDK）
+3. ✅ 安装交叉编译目标
+4. ✅ 编译 Rust 原生库
+5. ✅ 集成到 Flutter 应用
+
+### 手动构建（可选）
+
+如果需要手动预编译原生库：
+
+```bash
+cd flutter
+
+# iOS
+bash build_ios.sh
+
+# Android
+export ANDROID_NDK_HOME=/path/to/ndk
+bash build_android.sh
+
+# macOS
+bash build_ffi.sh
+```
+
+### 清理重新构建
+
+```bash
+# Flutter 清理
+flutter clean
+flutter pub get
+
+# iOS
+cd ios && rm -rf Pods Podfile.lock && pod install
+
+# Android
+cd android && ./gradlew clean
+
+# macOS
+cd macos && rm -rf Pods Podfile.lock && pod install
   final plaintext = await cipher.decrypt(ciphertext);
   print(utf8.decode(plaintext)); // Hello!
 }
@@ -109,13 +167,47 @@ flutter test
 ```
 
 当前测试: **48/48 通过 ✅**
+自动构建 | 状态 |
+|------|------|----------|------|
+| Android | arm64-v8a, armeabi-v7a, x86_64, x86 | ✅ Gradle | ✅ 已测试 |
+| iOS | arm64, x86_64 (Simulator) | ✅ CocoaPods | ✅ 已测试 |
+| macOS | arm64 (Apple Silicon), x86_64 (Intel) | ✅ CocoaPods | ✅ 已测试 |
+| Linux | x86_64 | ⚠️ 手动 | ✅ 支持 |
+| Windows | x86_64 | ⚠️ 手动 | ✅ 支持 |
 
-## 核心概念
+### 平台特性
 
-### Store 接口
+- **iOS/macOS**: 使用 `DynamicLibrary.process()` 静态链接，所有符号通过 `-force_load` 强制加载
+- *平台集成说明](PLATFORM_INTEGRATION.md) - 自动构建配置详情
+- [Android 配置](android/README.md) - Android NDK 设置
+- [*Android**: 使用 `DynamicLibrary.open()` 动态加载 .so 文件
+- **Linux/Windows**: 需要手动预编译并放置库文件
 
-必须实现的存储接口：
-- `SessionStore` - 会话状态
+## 故障排除
+
+### iOS: "symbol not found" 错误
+确保 CocoaPods 正确应用了 `-force_load` 标志：
+```bash
+cd ios && pod install
+grep "force_load" Pods/Target\ Support\ Files/Pods-Runner/*.xcconfig
+```
+
+### Android: "ANDROID_NDK_HOME is not set"
+```bash
+export ANDROID_NDK_HOME=$HOME/Library/Android/sdk/ndk/25.1.8937393
+# 添加到 ~/.zshrc 或 ~/.bash_profile 永久生效
+```
+
+### Cargo 未找到
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source $HOME/.cargo/env
+```
+
+### 首次构建时间较长
+Rust 原生库首次编译需要几分钟，这是正常的。后续构建会快很多。可以查看构建日志：
+- iOS/macOS: `pod install` 输出
+- Android: Gradle 构建输出
 - `IdentityKeyStore` - 身份密钥
 - `PreKeyStore` - 一次性预密钥
 - `SignedPreKeyStore` - 签名预密钥
