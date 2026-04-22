@@ -89,10 +89,14 @@ fi
 if [[ "${CARGO_BUILD_TARGET:-}" =~ -ios(-sim|-macabi)?$ ]]; then
   export IPHONEOS_DEPLOYMENT_TARGET=15
 
-  # Use full LTO to reduce binary size
-  export CARGO_PROFILE_RELEASE_LTO=fat
-  export CFLAGS="-flto=full ${CFLAGS:-}"
-  export CXXFLAGS="-flto=full ${CXXFLAGS:-}"
+  if [[ -z "${SKIP_LTO:-}" ]]; then
+    # Use full LTO to reduce binary size
+    # (Set SKIP_LTO=1 when building for XCFramework: fat LTO produces LLVM bitcode
+    # objects that xcodebuild -create-xcframework cannot process)
+    export CARGO_PROFILE_RELEASE_LTO=fat
+    export CFLAGS="-flto=full ${CFLAGS:-}"
+    export CXXFLAGS="-flto=full ${CXXFLAGS:-}"
+  fi
 
   # Use small BoringSSL curve tables to reduce binary size
   export CFLAGS="-DOPENSSL_SMALL ${CFLAGS:-}"

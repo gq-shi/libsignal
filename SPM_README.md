@@ -1,6 +1,6 @@
 # SPM 分发支持（fork 自维护）
 
-此分支在上游 v0.86.9 基础上添加根 `Package.swift` + `Scripts/release-spm.sh`，将 libsignal 以 SPM `binaryTarget` 的形式分发给下游（ushu）使用。
+此分支在上游 v0.92.2 基础上添加根 `Package.swift` + `Scripts/release-spm.sh`，将 libsignal 以 SPM `binaryTarget` 的形式分发给下游（ushu）使用。
 
 > 上游官方 `swift/Package.swift` 仅供本地开发（systemLibrary），无法作为远程 SPM 包消费。
 
@@ -19,7 +19,7 @@ git fetch upstream --tags
 git checkout -b spm/vX.Y.Z vX.Y.Z
 
 # 2. 复制本分支的 Package.swift 和 Scripts/release-spm.sh 到新分支
-git checkout spm/v0.86.9 -- Package.swift Scripts/release-spm.sh
+git checkout spm/v0.92.2 -- Package.swift Scripts/release-spm.sh
 # 修改 Package.swift 中的版本号字符串（URL 和注释）
 
 # 3. 构建 XCFramework

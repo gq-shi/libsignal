@@ -23,9 +23,10 @@ echo "==> Adding Rust targets (idempotent)"
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
 
 echo "==> Building libsignal_ffi for 3 iOS targets (release)"
-CARGO_BUILD_TARGET=aarch64-apple-ios     swift/build_ffi.sh --release
-CARGO_BUILD_TARGET=aarch64-apple-ios-sim swift/build_ffi.sh --release
-CARGO_BUILD_TARGET=x86_64-apple-ios      swift/build_ffi.sh --release
+# SKIP_LTO=1: fat LTO produces LLVM bitcode objects; xcodebuild -create-xcframework requires Mach-O
+SKIP_LTO=1 CARGO_BUILD_TARGET=aarch64-apple-ios     swift/build_ffi.sh --release
+SKIP_LTO=1 CARGO_BUILD_TARGET=aarch64-apple-ios-sim swift/build_ffi.sh --release
+SKIP_LTO=1 CARGO_BUILD_TARGET=x86_64-apple-ios      swift/build_ffi.sh --release
 
 echo "==> Merging simulator slices (arm64 + x86_64) into single fat .a"
 mkdir -p build/sim
@@ -54,7 +55,7 @@ echo ""
 echo "✅ Done."
 echo ""
 echo "Next steps:"
-echo "  1. Create GitHub Release v0.86.9-spm on https://github.com/gq-shi/libsignal/releases/new"
+echo "  1. Create GitHub Release v0.92.2-spm on https://github.com/gq-shi/libsignal/releases/new"
 echo "  2. Upload  build/libsignal_ffi.xcframework.zip"
 echo "  3. Replace 'REPLACE_AFTER_RELEASE_SPM_BUILD' in root Package.swift with the checksum above"
-echo "  4. git commit -am 'spm: release v0.86.9-spm' && git tag v0.86.9-spm && git push origin spm/v0.86.9 --tags"
+echo "  4. git commit -am 'spm: release v0.92.2-spm' && git tag v0.92.2-spm && git push origin spm/v0.92.2 --tags"

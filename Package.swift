@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // SPM 远程依赖封装（gq-shi fork 自维护，供 ushu 项目使用）。
-// 上游：https://github.com/signalapp/libsignal v0.86.9
+// 上游：https://github.com/signalapp/libsignal v0.92.2
 //
 // 与官方 swift/Package.swift 的区别：
 //   - 官方 swift/Package.swift 使用 systemLibrary，仅供本地开发
@@ -21,9 +21,9 @@
 
 import PackageDescription
 
-private let xcframeworkURL = "https://github.com/gq-shi/libsignal/releases/download/v0.86.9-spm/libsignal_ffi.xcframework.zip"
+private let xcframeworkURL = "https://github.com/gq-shi/libsignal/releases/download/v0.92.2-spm/libsignal_ffi.xcframework.zip"
 // 占位 — 跑完 Scripts/release-spm.sh 后用 build/CHECKSUM.txt 内容替换
-private let xcframeworkChecksum = "REPLACE_AFTER_RELEASE_SPM_BUILD"
+private let xcframeworkChecksum = "4e2b74e497499f6a8ac4f185e2e3349795451d628f27c0d092f24ef72d65b4e2"
 
 let package = Package(
     name: "LibSignalClient",
