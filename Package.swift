@@ -21,7 +21,7 @@
 
 import PackageDescription
 
-private let xcframeworkURL = "https://github.com/gq-shi/libsignal/releases/download/v0.92.2-spm/libsignal_ffi.xcframework.zip"
+private let xcframeworkURL = "https://github.com/gq-shi/libsignal/releases/download/v0.92.2-spm.1/libsignal_ffi.xcframework.zip"
 // 占位 — 跑完 Scripts/release-spm.sh 后用 build/CHECKSUM.txt 内容替换
 private let xcframeworkChecksum = "75751768c6602f3ac028910edc8d1a33b7ee11d425e12f0d42cbdb11c460fd0d"
 
